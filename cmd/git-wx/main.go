@@ -6,17 +6,14 @@ import (
 	"os"
 
 	"github.com/Ryooooooga/git-wx/cli"
+	"github.com/Ryooooooga/git-wx/command"
 )
 
-type dummyCommand struct {
-}
+var _ cli.CommandRunner = (*commands)(nil)
 
-func (c *dummyCommand) RunInit(ctx context.Context, repository string, ssh bool, session string) error {
-	panic("init")
-}
-
-func (c *dummyCommand) RunClone(ctx context.Context, repository string, ssh bool, session string) error {
-	panic("clone")
+type commands struct {
+	command.InitCommand
+	command.CloneCommand
 }
 
 // version is set at build time with `-ldflags "-X main.version=..."`.
@@ -25,7 +22,10 @@ var version = "dev"
 func main() {
 	ctx := context.Background()
 
-	var cmd dummyCommand
+	cmd := commands{
+		InitCommand:  command.InitCommand{},
+		CloneCommand: command.CloneCommand{},
+	}
 	if err := cli.Run(ctx, &cmd, os.Args, version); err != nil {
 		fmt.Fprintf(os.Stderr, "git-wx: %v", err)
 		os.Exit(1)
