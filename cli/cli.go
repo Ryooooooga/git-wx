@@ -1,0 +1,75 @@
+//go:generate go tool mockgen -source=$GOFILE -destination=mock/mock_$GOFILE -package=mock$GOPACKAGE
+package cli
+
+import (
+	"context"
+
+	"github.com/alecthomas/kong"
+	kongcompletion "github.com/jotaen/kong-completion"
+)
+
+type CommandRunner interface {
+	RunInit(ctx context.Context, repository string, ssh bool, session string) error
+	RunClone(ctx context.Context, repository string, ssh bool, session string) error
+}
+
+const name string = "git-wx"
+
+type CLI struct {
+	Version kong.VersionFlag `short:"v" help:"Print version information"`
+
+	Init       initCmd                   `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
+	Clone      cloneCmd                  `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
+	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
+}
+
+type initCmd struct {
+	repositoryArgs `embed:""`
+}
+
+func (c *initCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	return cmd.RunInit(ctx, c.Repository, c.SSH, c.Session)
+}
+
+type cloneCmd struct {
+	repositoryArgs `embed:""`
+}
+
+func (c *cloneCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	return cmd.RunClone(ctx, c.Repository, c.SSH, c.Session)
+}
+
+// repositoryArgs are the arguments shared by the commands that create a repository.
+type repositoryArgs struct {
+	Repository string `arg:"" help:"<url> | <host>/<user>/<project> | <user>/<project> | <project>"`
+	SSH        bool   `short:"p" name:"ssh" help:"Use an SSH URL (ssh://git@<host>/<user>/<project>.git) for shorthand repositories"`
+	Session    string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it if needed and attach to it (attach), create it if needed without attaching (detach), or do not create one (none)"`
+}
+
+func Run(ctx context.Context, cmd CommandRunner, args []string, version string) error {
+	var cli CLI
+	parser, err := kong.New(
+		&cli,
+		kong.Name(name),
+		kong.Description("Manage git repositories with a bare repo and worktrees, opened as tmux sessions"),
+		kong.Vars{"version": version},
+		kong.UsageOnError(),
+	)
+	if err != nil {
+		return err
+	}
+
+	kongcompletion.Register(parser)
+
+	kongCtx, err := parser.Parse(args[1:])
+	parser.FatalIfErrorf(err)
+
+	kongCtx.BindTo(ctx, (*context.Context)(nil))
+	kongCtx.BindTo(cmd, (*CommandRunner)(nil))
+
+	if err := kongCtx.Run(); err != nil {
+		return err
+	}
+
+	return nil
+}
