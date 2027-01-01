@@ -40,10 +40,7 @@ func (c *AddCommand) RunAdd(ctx context.Context, branch string, session SessionM
 		return err
 	}
 
-	worktreeDir := repo.WorktreeDir(branch)
-	_, err = WithDirCleanup(worktreeDir, func() (struct{}, error) {
-		return struct{}{}, c.addWorktree(ctx, repo, branch, worktreeDir, cwd)
-	})
+	worktreeDir, err := c.createWorktree(ctx, repo, branch, cwd)
 	if err != nil {
 		return err
 	}
@@ -55,6 +52,20 @@ func (c *AddCommand) RunAdd(ctx context.Context, branch string, session SessionM
 	}
 
 	return nil
+}
+
+// createWorktree adds the worktree of branch and returns its directory. If it fails, it removes the
+// directory and the parents it created.
+func (c *AddCommand) createWorktree(ctx context.Context, repo *repositories.Repository, branch string, cwd string) (string, error) {
+	worktreeDir := repo.WorktreeDir(branch)
+	_, err := WithDirCleanup(worktreeDir, func() (struct{}, error) {
+		return struct{}{}, c.addWorktree(ctx, repo, branch, worktreeDir, cwd)
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return worktreeDir, nil
 }
 
 // addWorktree adds a worktree of branch: the local branch if it exists, a new branch tracking the
