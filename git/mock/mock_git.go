@@ -170,6 +170,22 @@ func (mr *MockGitMockRecorder) HeadBranch(ctx, gitDir any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HeadBranch", reflect.TypeOf((*MockGit)(nil).HeadBranch), ctx, gitDir)
 }
 
+// HeadCommit mocks base method.
+func (m *MockGit) HeadCommit(ctx context.Context, worktreeDir string) (string, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HeadCommit", ctx, worktreeDir)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// HeadCommit indicates an expected call of HeadCommit.
+func (mr *MockGitMockRecorder) HeadCommit(ctx, worktreeDir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HeadCommit", reflect.TypeOf((*MockGit)(nil).HeadCommit), ctx, worktreeDir)
+}
+
 // Init mocks base method.
 func (m *MockGit) Init(ctx context.Context, gitDir string, opt git.InitOpt) error {
 	m.ctrl.T.Helper()

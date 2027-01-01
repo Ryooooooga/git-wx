@@ -100,6 +100,19 @@ func (g *Git) HeadBranch(ctx context.Context, gitDir string) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
+func (g *Git) HeadCommit(ctx context.Context, worktreeDir string) (string, bool, error) {
+	out, err := g.output(ctx, "-C", worktreeDir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+	if err != nil {
+		// rev-parse --verify --quiet exits with 1 when HEAD is not a commit yet.
+		if code, ok := execx.ExitCode(err); ok && code == 1 {
+			return "", false, nil
+		}
+		return "", false, err
+	}
+
+	return strings.TrimSpace(out), true, nil
+}
+
 func (g *Git) LocalBranches(ctx context.Context, gitDir string) ([]string, error) {
 	// refname:short may add a prefix to a branch whose name is ambiguous: trim the full name instead.
 	out, err := g.output(ctx, "--git-dir="+gitDir, "for-each-ref", "--format=%(refname)", branchRefPrefix)

@@ -44,7 +44,7 @@ func NewRemoveCommand(
 // parents that add created for it and that are left empty, and closes its tmux windows. It deletes
 // the branch too with opt.DeleteBranch.
 func (c *RemoveCommand) RunRemove(ctx context.Context, branch string, opt RemoveOpt) error {
-	repo, err := currentRepository(ctx, c.config)
+	repo, _, err := currentRepository(ctx, c.config)
 	if err != nil {
 		return err
 	}

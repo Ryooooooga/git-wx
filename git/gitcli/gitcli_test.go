@@ -563,3 +563,54 @@ func TestWorktreesOfEmptyRepository(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, got)
 }
+
+func TestHeadCommit(t *testing.T) {
+	t.Run("a commit", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		worktreeDir := filepath.Join(home, "src", "feature")
+		g := gitcli.New()
+		require.NoError(t, g.AddWorktreeNewBranch(t.Context(), bareDir, "feature", worktreeDir, git.NewBranchOpt{StartPoint: "trunk", Track: false}))
+		gitOutput(t, "-C", worktreeDir, "commit", "--allow-empty", "-m", "feature")
+
+		got, ok, err := g.HeadCommit(t.Context(), worktreeDir)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		// The HEAD of the worktree, not of the bare repository.
+		assert.Equal(t, gitOutput(t, "--git-dir="+bareDir, "rev-parse", "feature"), got)
+		assert.NotEqual(t, gitOutput(t, "--git-dir="+bareDir, "rev-parse", "trunk"), got)
+	})
+
+	t.Run("a detached HEAD", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		worktreeDir := filepath.Join(home, "src", "detached")
+		gitOutput(t, "--git-dir="+bareDir, "worktree", "add", "--quiet", "--detach", worktreeDir, "trunk")
+
+		got, ok, err := gitcli.New().HeadCommit(t.Context(), worktreeDir)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		assert.Equal(t, gitOutput(t, "--git-dir="+bareDir, "rev-parse", "trunk"), got)
+	})
+
+	t.Run("an unborn branch", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := filepath.Join(home, "project", "project.git")
+		worktreeDir := filepath.Join(home, "project", "main")
+		g := gitcli.New()
+		require.NoError(t, g.Init(t.Context(), bareDir, git.InitOpt{DefaultBranch: opt.Some("main"), Bare: true}))
+		require.NoError(t, g.AddWorktree(t.Context(), bareDir, "main", worktreeDir, git.AddWorktreeOpt{Orphan: true}))
+
+		got, ok, err := g.HeadCommit(t.Context(), worktreeDir)
+		require.NoError(t, err)
+		assert.False(t, ok)
+		assert.Empty(t, got)
+	})
+
+	t.Run("fails outside a repository", func(t *testing.T) {
+		home := setupGit(t)
+
+		_, _, err := gitcli.New().HeadCommit(t.Context(), home)
+		require.Error(t, err)
+	})
+}

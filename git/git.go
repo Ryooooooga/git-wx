@@ -18,6 +18,9 @@ type Git interface {
 	AddRemote(ctx context.Context, gitDir string, name string, url string) error
 	Fetch(ctx context.Context, gitDir string, remote string) error
 
+	// HeadCommit returns the commit HEAD of the worktree at worktreeDir points to, or false if HEAD
+	// is an unborn branch.
+	HeadCommit(ctx context.Context, worktreeDir string) (string, bool, error)
 	// HeadBranch returns the branch HEAD points to, which may not exist yet.
 	HeadBranch(ctx context.Context, gitDir string) (string, error)
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)

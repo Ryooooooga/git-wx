@@ -74,7 +74,7 @@ func (c *openCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type addCmd struct {
-	Branch  string `arg:"" help:"The branch: a local one, else a new one tracking origin/<branch>, else a new one from the default branch"`
+	Branch  string `arg:"" help:"The branch: a local one, else a new one tracking origin/<branch>, else a new one from the HEAD of the current worktree, or of the default branch outside worktrees"`
 	Session string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux window: add it to the repository's session, creating the session if needed, and attach to it (attach), add it without attaching (detach), or do not add one (none)"`
 }
 

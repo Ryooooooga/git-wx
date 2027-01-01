@@ -3,6 +3,8 @@ package command
 import (
 	"context"
 	"log/slog"
+	"path/filepath"
+	"strings"
 
 	"github.com/Ryooooooga/git-wx/config"
 	"github.com/Ryooooooga/git-wx/git"
@@ -33,14 +35,14 @@ func NewAddCommand(
 
 // RunAdd adds a worktree of branch to the repository of the current directory.
 func (c *AddCommand) RunAdd(ctx context.Context, branch string, session SessionMode) error {
-	repo, err := currentRepository(ctx, c.config)
+	repo, cwd, err := currentRepository(ctx, c.config)
 	if err != nil {
 		return err
 	}
 
 	worktreeDir := repo.WorktreeDir(branch)
 	_, err = WithDirCleanup(worktreeDir, func() (struct{}, error) {
-		return struct{}{}, c.addWorktree(ctx, repo, branch, worktreeDir)
+		return struct{}{}, c.addWorktree(ctx, repo, branch, worktreeDir, cwd)
 	})
 	if err != nil {
 		return err
@@ -56,8 +58,8 @@ func (c *AddCommand) RunAdd(ctx context.Context, branch string, session SessionM
 }
 
 // addWorktree adds a worktree of branch: the local branch if it exists, a new branch tracking the
-// remote branch if that exists, or otherwise a new branch from the default branch.
-func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Repository, branch string, worktreeDir string) error {
+// remote branch if that exists, or otherwise a new branch from the HEAD of the worktree cwd is in.
+func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Repository, branch string, worktreeDir string, cwd string) error {
 	bareDir := repo.BareDir()
 	origin := git.RemoteOrigin
 
@@ -87,12 +89,12 @@ func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Reposit
 		})
 	}
 
-	startPoint, ok, err := c.defaultStartPoint(ctx, bareDir)
+	startPoint, ok, err := c.startPoint(ctx, bareDir, cwd)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		// The default branch has no commit yet.
+		// The start point has no commit yet.
 		return c.git.AddWorktree(ctx, bareDir, branch, worktreeDir, git.AddWorktreeOpt{
 			Orphan: true,
 		})
@@ -102,6 +104,42 @@ func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Reposit
 		StartPoint: startPoint,
 		Track:      false,
 	})
+}
+
+// startPoint returns where a new branch starts: the HEAD of the worktree cwd is in, or the default
+// branch outside worktrees, such as in the project directory. It returns false if that has no
+// commit.
+func (c *AddCommand) startPoint(ctx context.Context, bareDir string, cwd string) (string, bool, error) {
+	worktreeDir, ok, err := c.currentWorktree(ctx, bareDir, cwd)
+	if err != nil {
+		return "", false, err
+	}
+	if !ok {
+		return c.defaultStartPoint(ctx, bareDir)
+	}
+
+	return c.git.HeadCommit(ctx, worktreeDir)
+}
+
+// currentWorktree returns the directory of the worktree cwd is in, or false if it is in none.
+func (c *AddCommand) currentWorktree(ctx context.Context, bareDir string, cwd string) (string, bool, error) {
+	worktrees, err := c.git.Worktrees(ctx, bareDir)
+	if err != nil {
+		return "", false, err
+	}
+
+	for _, wt := range worktrees {
+		// cwd has its symlinks resolved, and git may not have resolved them in the path.
+		dir, err := filepath.EvalSymlinks(wt.Dir)
+		if err != nil {
+			continue
+		}
+		if cwd == dir || strings.HasPrefix(cwd, dir+string(filepath.Separator)) {
+			return wt.Dir, true, nil
+		}
+	}
+
+	return "", false, nil
 }
 
 // defaultStartPoint returns where a new branch starts: the default branch of the remote if it

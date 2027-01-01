@@ -79,6 +79,14 @@ func (at *addTest) expectUntilBranchExists(ctx context.Context, branch string, e
 	)
 }
 
+// expectWorktrees expects the worktrees to be listed: the one of main, which the current directory
+// is in unless a test changes it.
+func (at *addTest) expectWorktrees(ctx context.Context) {
+	at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{
+		{Dir: filepath.Join(at.projectDir, "main"), Branch: "main"},
+	}, nil)
+}
+
 func TestRunAdd(t *testing.T) {
 	t.Run("adds a worktree of the local branch", func(t *testing.T) {
 		ctx := t.Context()
@@ -114,13 +122,66 @@ func TestRunAdd(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("creates a new branch from the remote default branch", func(t *testing.T) {
+	t.Run("creates a new branch from the HEAD of the current worktree", func(t *testing.T) {
+		ctx := t.Context()
+		at := newAddTest(t)
+		// From a subdirectory of the worktree.
+		require.NoError(t, os.MkdirAll(filepath.Join(at.projectDir, "main", "sub"), 0o755))
+		t.Chdir(filepath.Join(at.projectDir, "main", "sub"))
+		require.NoError(t, os.MkdirAll(filepath.Join(at.projectDir, "mai"), 0o755))
+
+		at.expectUntilBranchExists(ctx, "new", false)
+		gomock.InOrder(
+			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil),
+			at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{
+				// A worktree whose directory is a prefix of the current one's name is not it.
+				{Dir: filepath.Join(at.projectDir, "mai"), Branch: "mai"},
+				{Dir: filepath.Join(at.projectDir, "main"), Branch: "main"},
+			}, nil),
+			at.git.EXPECT().HeadCommit(ctx, filepath.Join(at.projectDir, "main")).Return("0123abc", true, nil),
+			at.git.EXPECT().
+				AddWorktreeNewBranch(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.NewBranchOpt{
+					StartPoint: "0123abc",
+					Track:      false,
+				}).
+				Return(nil),
+		)
+
+		err := at.cmd.RunAdd(ctx, "new", command.SessionModeNone)
+		require.NoError(t, err)
+	})
+
+	t.Run("adds an orphan worktree when the HEAD of the current worktree has no commit", func(t *testing.T) {
 		ctx := t.Context()
 		at := newAddTest(t)
 
 		at.expectUntilBranchExists(ctx, "new", false)
 		gomock.InOrder(
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil),
+			at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{
+				{Dir: filepath.Join(at.projectDir, "main"), Branch: "main"},
+			}, nil),
+			at.git.EXPECT().HeadCommit(ctx, filepath.Join(at.projectDir, "main")).Return("", false, nil),
+			at.git.EXPECT().
+				AddWorktree(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.AddWorktreeOpt{Orphan: true}).
+				Return(nil),
+		)
+
+		err := at.cmd.RunAdd(ctx, "new", command.SessionModeNone)
+		require.NoError(t, err)
+	})
+
+	t.Run("creates a new branch from the remote default branch outside worktrees", func(t *testing.T) {
+		ctx := t.Context()
+		at := newAddTest(t)
+		t.Chdir(at.projectDir)
+
+		at.expectUntilBranchExists(ctx, "new", false)
+		gomock.InOrder(
+			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil),
+			at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{
+				{Dir: filepath.Join(at.projectDir, "main"), Branch: "main"},
+			}, nil),
 			at.git.EXPECT().HeadBranch(ctx, at.bareDir).Return("main", nil),
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "main").Return(true, nil),
 			at.git.EXPECT().
@@ -135,13 +196,15 @@ func TestRunAdd(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("creates a new branch from the local default branch without a remote one", func(t *testing.T) {
+	t.Run("creates a new branch from the local default branch without a remote one outside worktrees", func(t *testing.T) {
 		ctx := t.Context()
 		at := newAddTest(t)
+		t.Chdir(at.projectDir)
 
 		at.expectUntilBranchExists(ctx, "new", false)
 		gomock.InOrder(
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil),
+			at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{}, nil),
 			at.git.EXPECT().HeadBranch(ctx, at.bareDir).Return("main", nil),
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "main").Return(false, nil),
 			at.git.EXPECT().BranchExists(ctx, at.bareDir, "main").Return(true, nil),
@@ -157,13 +220,15 @@ func TestRunAdd(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("adds an orphan worktree when the default branch has no commit", func(t *testing.T) {
+	t.Run("adds an orphan worktree when the default branch has no commit outside worktrees", func(t *testing.T) {
 		ctx := t.Context()
 		at := newAddTest(t)
+		t.Chdir(at.projectDir)
 
 		at.expectUntilBranchExists(ctx, "new", false)
 		gomock.InOrder(
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil),
+			at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{}, nil),
 			at.git.EXPECT().HeadBranch(ctx, at.bareDir).Return("main", nil),
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "main").Return(false, nil),
 			at.git.EXPECT().BranchExists(ctx, at.bareDir, "main").Return(false, nil),
@@ -320,12 +385,39 @@ func TestRunAddErrors(t *testing.T) {
 		require.ErrorIs(t, err, assert.AnError)
 	})
 
-	t.Run("HeadBranch fails", func(t *testing.T) {
+	t.Run("Worktrees fails", func(t *testing.T) {
 		ctx := t.Context()
 		at := newAddTest(t)
 
 		at.expectUntilBranchExists(ctx, "new", false)
 		at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil)
+		at.git.EXPECT().Worktrees(ctx, at.bareDir).Return(nil, assert.AnError)
+
+		err := at.cmd.RunAdd(ctx, "new", command.SessionModeAttach)
+		require.ErrorIs(t, err, assert.AnError)
+	})
+
+	t.Run("HeadCommit fails", func(t *testing.T) {
+		ctx := t.Context()
+		at := newAddTest(t)
+
+		at.expectUntilBranchExists(ctx, "new", false)
+		at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil)
+		at.expectWorktrees(ctx)
+		at.git.EXPECT().HeadCommit(ctx, filepath.Join(at.projectDir, "main")).Return("", false, assert.AnError)
+
+		err := at.cmd.RunAdd(ctx, "new", command.SessionModeAttach)
+		require.ErrorIs(t, err, assert.AnError)
+	})
+
+	t.Run("HeadBranch fails", func(t *testing.T) {
+		ctx := t.Context()
+		at := newAddTest(t)
+		t.Chdir(at.projectDir)
+
+		at.expectUntilBranchExists(ctx, "new", false)
+		at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "new").Return(false, nil)
+		at.git.EXPECT().Worktrees(ctx, at.bareDir).Return([]git.Worktree{}, nil)
 		at.git.EXPECT().HeadBranch(ctx, at.bareDir).Return("", assert.AnError)
 
 		err := at.cmd.RunAdd(ctx, "new", command.SessionModeAttach)
