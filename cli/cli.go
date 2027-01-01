@@ -6,11 +6,13 @@ import (
 
 	"github.com/alecthomas/kong"
 	kongcompletion "github.com/jotaen/kong-completion"
+
+	"github.com/Ryooooooga/git-wx/command"
 )
 
 type CommandRunner interface {
-	RunInit(ctx context.Context, repository string, ssh bool, session string) error
-	RunClone(ctx context.Context, repository string, ssh bool, session string) error
+	RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
+	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 }
 
 const name string = "git-wx"
@@ -28,7 +30,12 @@ type initCmd struct {
 }
 
 func (c *initCmd) Run(ctx context.Context, cmd CommandRunner) error {
-	return cmd.RunInit(ctx, c.Repository, c.SSH, c.Session)
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunInit(ctx, c.Repository, c.SSH, session)
 }
 
 type cloneCmd struct {
@@ -36,7 +43,12 @@ type cloneCmd struct {
 }
 
 func (c *cloneCmd) Run(ctx context.Context, cmd CommandRunner) error {
-	return cmd.RunClone(ctx, c.Repository, c.SSH, c.Session)
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunClone(ctx, c.Repository, c.SSH, session)
 }
 
 // repositoryArgs are the arguments shared by the commands that create a repository.

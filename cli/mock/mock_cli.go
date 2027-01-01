@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	command "github.com/Ryooooooga/git-wx/command"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,7 +42,7 @@ func (m *MockCommandRunner) EXPECT() *MockCommandRunnerMockRecorder {
 }
 
 // RunClone mocks base method.
-func (m *MockCommandRunner) RunClone(ctx context.Context, repository string, ssh bool, session string) error {
+func (m *MockCommandRunner) RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RunClone", ctx, repository, ssh, session)
 	ret0, _ := ret[0].(error)
@@ -55,7 +56,7 @@ func (mr *MockCommandRunnerMockRecorder) RunClone(ctx, repository, ssh, session 
 }
 
 // RunInit mocks base method.
-func (m *MockCommandRunner) RunInit(ctx context.Context, repository string, ssh bool, session string) error {
+func (m *MockCommandRunner) RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RunInit", ctx, repository, ssh, session)
 	ret0, _ := ret[0].(error)

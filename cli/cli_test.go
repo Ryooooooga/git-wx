@@ -9,6 +9,7 @@ import (
 
 	"github.com/Ryooooooga/git-wx/cli"
 	mockcli "github.com/Ryooooooga/git-wx/cli/mock"
+	"github.com/Ryooooooga/git-wx/command"
 )
 
 const (
@@ -22,13 +23,13 @@ func TestRun(t *testing.T) {
 	type initCall struct {
 		repository string
 		ssh        bool
-		session    string
+		session    command.SessionMode
 	}
 
 	type cloneCall struct {
 		repository string
 		ssh        bool
-		session    string
+		session    command.SessionMode
 	}
 
 	tests := []struct {
@@ -40,32 +41,32 @@ func TestRun(t *testing.T) {
 		{
 			name:  "init with defaults",
 			args:  []string{"init", "foo"},
-			init:  &initCall{repository: "foo", ssh: false, session: "attach"},
+			init:  &initCall{repository: "foo", ssh: false, session: command.SessionModeAttach},
 			clone: nil,
 		},
 		{
 			name:  "init with long flags",
 			args:  []string{"init", "--ssh", "--session=detach", "user/project"},
-			init:  &initCall{repository: "user/project", ssh: true, session: "detach"},
+			init:  &initCall{repository: "user/project", ssh: true, session: command.SessionModeDetach},
 			clone: nil,
 		},
 		{
 			name:  "init with short flags",
 			args:  []string{"init", "-p", "-s", "none", "github.com/user/project"},
-			init:  &initCall{repository: "github.com/user/project", ssh: true, session: "none"},
+			init:  &initCall{repository: "github.com/user/project", ssh: true, session: command.SessionModeNone},
 			clone: nil,
 		},
 		{
 			name:  "clone with defaults",
 			args:  []string{"clone", "https://github.com/user/project.git"},
 			init:  nil,
-			clone: &cloneCall{repository: "https://github.com/user/project.git", ssh: false, session: "attach"},
+			clone: &cloneCall{repository: "https://github.com/user/project.git", ssh: false, session: command.SessionModeAttach},
 		},
 		{
 			name:  "clone with flags",
 			args:  []string{"clone", "-p", "--session", "detach", "user/project"},
 			init:  nil,
-			clone: &cloneCall{repository: "user/project", ssh: true, session: "detach"},
+			clone: &cloneCall{repository: "user/project", ssh: true, session: command.SessionModeDetach},
 		},
 	}
 
@@ -107,7 +108,7 @@ func TestRunReturnsCommandError(t *testing.T) {
 	wantErr := assert.AnError
 
 	runner.EXPECT().
-		RunClone(ctx, "foo", false, "attach").
+		RunClone(ctx, "foo", false, command.SessionModeAttach).
 		Return(wantErr)
 
 	err := cli.Run(ctx, runner, []string{testCmd, "clone", "foo"}, "test")
