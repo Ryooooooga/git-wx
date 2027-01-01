@@ -124,3 +124,17 @@ func (mr *MockCommandRunnerMockRecorder) RunRemove(ctx, branch, opt any) *gomock
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunRemove", reflect.TypeOf((*MockCommandRunner)(nil).RunRemove), ctx, branch, opt)
 }
+
+// RunSwitch mocks base method.
+func (m *MockCommandRunner) RunSwitch(ctx context.Context, branch string, create bool, session command.SessionMode) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunSwitch", ctx, branch, create, session)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunSwitch indicates an expected call of RunSwitch.
+func (mr *MockCommandRunnerMockRecorder) RunSwitch(ctx, branch, create, session any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunSwitch", reflect.TypeOf((*MockCommandRunner)(nil).RunSwitch), ctx, branch, create, session)
+}

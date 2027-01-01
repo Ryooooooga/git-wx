@@ -22,6 +22,7 @@ type commands struct {
 	*command.OpenCommand
 	*command.AddCommand
 	*command.RemoveCommand
+	*command.SwitchCommand
 	*command.ListCommand
 }
 
@@ -45,6 +46,7 @@ func main() {
 		OpenCommand:   command.NewOpenCommand(logger, cfg, git, tmux),
 		AddCommand:    command.NewAddCommand(logger, cfg, git, tmux),
 		RemoveCommand: command.NewRemoveCommand(logger, cfg, git, tmux),
+		SwitchCommand: command.NewSwitchCommand(logger, cfg, git, tmux),
 		ListCommand:   command.NewListCommand(logger, cfg, os.Stdout),
 	}
 	if err := cli.Run(ctx, &cmd, os.Args, version); err != nil {

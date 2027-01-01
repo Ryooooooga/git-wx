@@ -17,6 +17,7 @@ type CommandRunner interface {
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
 	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
 	RunList(ctx context.Context, fullPath bool) error
+	RunSwitch(ctx context.Context, branch string, create bool, session command.SessionMode) error
 }
 
 const name string = "git-wx"
@@ -29,6 +30,7 @@ type CLI struct {
 	Open       openCmd                   `cmd:"" help:"Open a repository in its tmux session with a window for each worktree"`
 	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
 	Remove     removeCmd                 `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
+	Switch     switchCmd                 `cmd:"" help:"Switch to the tmux window of a worktree of the repository of the current directory"`
 	List       listCmd                   `cmd:"" help:"List the repositories"`
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
 }
@@ -98,6 +100,21 @@ func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
 		Force:        c.Force,
 		DeleteBranch: c.DeleteBranch,
 	})
+}
+
+type switchCmd struct {
+	Branch  string `arg:"" help:"The branch whose worktree to switch to"`
+	Create  bool   `short:"c" help:"Add the worktree first, as add does"`
+	Session string `short:"s" enum:"attach,detach" default:"attach" help:"Whether to attach to the session after selecting the window: open the session and the missing windows as open does, select the window and attach to the session (attach), or only select it (detach)"`
+}
+
+func (c *switchCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunSwitch(ctx, c.Branch, c.Create, session)
 }
 
 type listCmd struct {
