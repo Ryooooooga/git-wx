@@ -1,0 +1,132 @@
+package tmuxcli_test
+
+import (
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/Ryooooooga/git-wx/tmux"
+	"github.com/Ryooooooga/git-wx/tmux/tmuxcli"
+)
+
+func TestSanitizeSessionName(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		input string
+		want  tmux.SessionName
+	}{
+		{input: "project", want: "project"},
+		{input: "github.com/user/project", want: "github_com/user/project"},
+		{input: "example.com:2222/user/my.project", want: "example_com_2222/user/my_project"},
+		{input: "a-b_c/d", want: "a-b_c/d"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tmuxcli.New().SanitizeSessionName(tt.input))
+		})
+	}
+}
+
+// setupTmux points tmux at a server of its own, which is killed at the end of the test. As it sets
+// environment variables, tests that use it cannot run in parallel.
+func setupTmux(t *testing.T) {
+	t.Helper()
+
+	if _, err := exec.LookPath("tmux"); err != nil {
+		t.Skip("tmux is not installed")
+	}
+
+	// t.TempDir can be too long for a socket path.
+	dir, err := os.MkdirTemp("", "git-wx-tmux")
+	require.NoError(t, err)
+
+	t.Setenv("TMUX_TMPDIR", dir)
+	t.Setenv("TMUX", "")
+	t.Cleanup(func() {
+		_ = exec.Command("tmux", "kill-server").Run()
+		_ = os.RemoveAll(dir)
+	})
+}
+
+func tmuxOutput(t *testing.T, args ...string) string {
+	t.Helper()
+
+	out, err := exec.CommandContext(t.Context(), "tmux", args...).CombinedOutput()
+	require.NoError(t, err, "tmux %v: %s", args, out)
+
+	return strings.TrimSpace(string(out))
+}
+
+func TestHasSessionWithoutServer(t *testing.T) {
+	setupTmux(t)
+
+	got, err := tmuxcli.New().HasSession(t.Context(), "project")
+	require.NoError(t, err)
+	assert.False(t, got)
+}
+
+func TestNewSession(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	dir := t.TempDir()
+	session := tm.SanitizeSessionName("github.com/user/project")
+
+	require.NoError(t, tm.NewSession(ctx, session, "main", dir))
+
+	got, err := tm.HasSession(ctx, session)
+	require.NoError(t, err)
+	assert.True(t, got)
+
+	wantDir, err := os.Readlink(dir)
+	if err != nil {
+		wantDir = dir
+	}
+	assert.Equal(t,
+		"github_com/user/project:main",
+		tmuxOutput(t, "list-windows", "-a", "-F", "#{session_name}:#{window_name}"),
+	)
+	gotDir := tmuxOutput(t, "display-message", "-p", "-t", "=github_com/user/project:", "#{pane_current_path}")
+	assert.True(t, strings.HasSuffix(gotDir, wantDir), "pane dir %s must be %s", gotDir, wantDir)
+}
+
+func TestHasSessionMatchesExactName(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "github_com/user/project", "main", t.TempDir()))
+
+	for _, session := range []tmux.SessionName{"github_com/user/proj", "github_com/user/project-2", "github*"} {
+		got, err := tm.HasSession(ctx, session)
+		require.NoError(t, err)
+		assert.False(t, got, session)
+	}
+}
+
+func TestNewSessionFailsOnDuplicate(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "project", "main", t.TempDir()))
+
+	err := tm.NewSession(ctx, "project", "main", t.TempDir())
+	require.ErrorContains(t, err, "duplicate session")
+}
+
+func TestHasSessionNotInstalled(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := tmuxcli.New().HasSession(t.Context(), "project")
+	require.ErrorIs(t, err, exec.ErrNotFound)
+}

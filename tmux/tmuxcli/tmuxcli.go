@@ -1,0 +1,74 @@
+// Package tmuxcli implements tmux.Tmux with the tmux command.
+package tmuxcli
+
+import (
+	"context"
+	"os"
+	"strings"
+
+	"github.com/Ryooooooga/git-wx/tmux"
+	"github.com/Ryooooooga/git-wx/utils/execx"
+)
+
+const tmuxCommand string = "tmux"
+
+var _ tmux.Tmux = (*Tmux)(nil)
+
+// tmux does not allow '.' and ':' in session names, as they separate the window and pane in a
+// target.
+var sessionNameReplacer = strings.NewReplacer(".", "_", ":", "_")
+
+type Tmux struct{}
+
+func New() *Tmux {
+	return &Tmux{}
+}
+
+func (t *Tmux) output(ctx context.Context, args ...string) (string, error) {
+	return execx.Output(ctx, tmuxCommand, args...)
+}
+
+func (t *Tmux) run(ctx context.Context, args ...string) error {
+	return execx.Run(ctx, tmuxCommand, args...)
+}
+
+func (t *Tmux) SanitizeSessionName(name string) tmux.SessionName {
+	return tmux.SessionName(sessionNameReplacer.Replace(name))
+}
+
+func (t *Tmux) HasSession(ctx context.Context, session tmux.SessionName) (bool, error) {
+	_, err := t.output(ctx, "has-session", "-t", exactTarget(session))
+	if err != nil {
+		// tmux exits with 1 both when the session does not exist and when no server is running.
+		if _, ok := execx.ExitCode(err); ok {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (t *Tmux) NewSession(ctx context.Context, session tmux.SessionName, window string, dir string) error {
+	_, err := t.output(ctx, "new-session", "-d", "-s", string(session), "-n", window, "-c", dir)
+	return err
+}
+
+func (t *Tmux) AttachSession(ctx context.Context, session tmux.SessionName) error {
+	if insideTmux() {
+		_, err := t.output(ctx, "switch-client", "-t", exactTarget(session))
+		return err
+	}
+
+	// attach-session takes over the terminal.
+	return t.run(ctx, "attach-session", "-t", exactTarget(session))
+}
+
+// exactTarget makes tmux match session by its exact name instead of by prefix or pattern.
+func exactTarget(session tmux.SessionName) string {
+	return "=" + string(session)
+}
+
+func insideTmux() bool {
+	return os.Getenv("TMUX") != ""
+}
