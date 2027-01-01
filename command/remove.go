@@ -6,10 +6,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Ryooooooga/git-wx/config"
 	"github.com/Ryooooooga/git-wx/git"
+	"github.com/Ryooooooga/git-wx/repositories"
 	"github.com/Ryooooooga/git-wx/tmux"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 type RemoveOpt struct {
@@ -42,16 +45,25 @@ func NewRemoveCommand(
 
 // RunRemove removes the worktree of branch from the repository of the current directory, and the
 // parents that add created for it and that are left empty, and closes its tmux windows. It deletes
-// the branch too with opt.DeleteBranch.
-func (c *RemoveCommand) RunRemove(ctx context.Context, branch string, opt RemoveOpt) error {
-	repo, _, err := currentRepository(ctx, c.config)
+// the branch too with opt.DeleteBranch. Without branch, it removes the worktree of the current directory.
+func (c *RemoveCommand) RunRemove(ctx context.Context, branchOpt opt.Opt[string], opt RemoveOpt) error {
+	repo, cwd, err := currentRepository(ctx, c.config)
 	if err != nil {
 		return err
 	}
 
-	worktreeDir := repo.WorktreeDir(branch)
-	if _, err := os.Stat(worktreeDir); err != nil {
-		return fmt.Errorf("no worktree at %s: %w", worktreeDir, err)
+	var worktreeDir string
+	branch, ok := branchOpt.Unwrap()
+	if !ok {
+		worktreeDir, branch, err = c.currentWorktree(ctx, repo, cwd, opt)
+		if err != nil {
+			return err
+		}
+	} else {
+		worktreeDir = repo.WorktreeDir(branch)
+		if _, err := os.Stat(worktreeDir); err != nil {
+			return fmt.Errorf("no worktree at %s: %w", worktreeDir, err)
+		}
 	}
 
 	bareDir := repo.BareDir()
@@ -81,6 +93,35 @@ func (c *RemoveCommand) RunRemove(ctx context.Context, branch string, opt Remove
 	}
 
 	return branchErr
+}
+
+// currentWorktree returns the directory of the worktree cwd is in and the name of its windows, which
+// is its branch.
+func (c *RemoveCommand) currentWorktree(
+	ctx context.Context,
+	repo *repositories.Repository,
+	cwd string,
+	opt RemoveOpt,
+) (string, string, error) {
+	wt, ok, err := currentWorktree(ctx, c.git, repo.BareDir(), cwd)
+	if err != nil {
+		return "", "", err
+	}
+	if !ok {
+		return "", "", fmt.Errorf("%s is not in a worktree of %s", cwd, repo.Name())
+	}
+
+	// The empty parents are removed up to the project directory, so the worktree must be in it.
+	if rel, err := filepath.Rel(repo.ProjectDir, wt.Dir); err != nil || rel == "." || strings.HasPrefix(rel, "..") {
+		return "", "", fmt.Errorf("the worktree %s is not in %s", wt.Dir, repo.ProjectDir)
+	}
+
+	// Without a branch, there is nothing to delete, and the window is named after the directory.
+	if wt.Branch == "" && opt.DeleteBranch {
+		return "", "", fmt.Errorf("HEAD of the worktree %s is detached", wt.Dir)
+	}
+
+	return wt.Dir, worktreeName(repo, wt), nil
 }
 
 // parentsUnder returns the ancestors of dir below root, deepest first.

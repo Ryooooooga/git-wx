@@ -8,6 +8,7 @@ import (
 	kongcompletion "github.com/jotaen/kong-completion"
 
 	"github.com/Ryooooooga/git-wx/command"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 type CommandRunner interface {
@@ -15,7 +16,7 @@ type CommandRunner interface {
 	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunOpen(ctx context.Context, repository string, session command.SessionMode) error
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
-	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
+	RunRemove(ctx context.Context, branch opt.Opt[string], opt command.RemoveOpt) error
 	RunList(ctx context.Context, fullPath bool) error
 	RunSwitch(ctx context.Context, branch string, create bool, session command.SessionMode) error
 	RunMigrate(ctx context.Context, dir string, session command.SessionMode) error
@@ -92,13 +93,18 @@ func (c *addCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type removeCmd struct {
-	Branch       string `arg:"" completion-predictor:"worktree" help:"The branch whose worktree to remove"`
+	Branch       string `arg:"" optional:"" completion-predictor:"worktree" help:"The branch whose worktree to remove (default: the worktree of the current directory)"`
 	Force        bool   `short:"f" help:"Remove the worktree even if it has uncommitted changes or untracked files, and with --delete-branch, the branch even if it is not merged"`
 	DeleteBranch bool   `short:"d" help:"Delete the branch as well, if it is merged into its upstream or the default branch"`
 }
 
 func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
-	return cmd.RunRemove(ctx, c.Branch, command.RemoveOpt{
+	branch := opt.None[string]()
+	if c.Branch != "" {
+		branch = opt.Some(c.Branch)
+	}
+
+	return cmd.RunRemove(ctx, branch, command.RemoveOpt{
 		Force:        c.Force,
 		DeleteBranch: c.DeleteBranch,
 	})
