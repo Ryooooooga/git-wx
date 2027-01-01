@@ -41,6 +41,20 @@ func (m *MockCommandRunner) EXPECT() *MockCommandRunnerMockRecorder {
 	return m.recorder
 }
 
+// RunAdd mocks base method.
+func (m *MockCommandRunner) RunAdd(ctx context.Context, branch string, session command.SessionMode) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunAdd", ctx, branch, session)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunAdd indicates an expected call of RunAdd.
+func (mr *MockCommandRunnerMockRecorder) RunAdd(ctx, branch, session any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunAdd", reflect.TypeOf((*MockCommandRunner)(nil).RunAdd), ctx, branch, session)
+}
+
 // RunClone mocks base method.
 func (m *MockCommandRunner) RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error {
 	m.ctrl.T.Helper()

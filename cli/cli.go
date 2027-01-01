@@ -13,6 +13,7 @@ import (
 type CommandRunner interface {
 	RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
+	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
 }
 
 const name string = "git-wx"
@@ -22,6 +23,7 @@ type CLI struct {
 
 	Init       initCmd                   `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
 	Clone      cloneCmd                  `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
+	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
 }
 
@@ -49,6 +51,20 @@ func (c *cloneCmd) Run(ctx context.Context, cmd CommandRunner) error {
 	}
 
 	return cmd.RunClone(ctx, c.Repository, c.SSH, session)
+}
+
+type addCmd struct {
+	Branch  string `arg:"" help:"The branch: a local one, else a new one tracking origin/<branch>, else a new one from the default branch"`
+	Session string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux window: add it to the repository's session, creating the session if needed, and attach to it (attach), add it without attaching (detach), or do not add one (none)"`
+}
+
+func (c *addCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunAdd(ctx, c.Branch, session)
 }
 
 // repositoryArgs are the arguments shared by the commands that create a repository.

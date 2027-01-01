@@ -19,6 +19,7 @@ var _ cli.CommandRunner = (*commands)(nil)
 type commands struct {
 	*command.InitCommand
 	*command.CloneCommand
+	*command.AddCommand
 }
 
 // version is set at build time with `-ldflags "-X main.version=..."`.
@@ -38,6 +39,7 @@ func main() {
 	cmd := commands{
 		InitCommand:  command.NewInitCommand(logger, cfg, git, tmux),
 		CloneCommand: command.NewCloneCommand(logger, cfg, git, tmux),
+		AddCommand:   command.NewAddCommand(logger, cfg, git, tmux),
 	}
 	if err := cli.Run(ctx, &cmd, os.Args, version); err != nil {
 		fmt.Fprintf(os.Stderr, "git-wx: %v\n", err)
