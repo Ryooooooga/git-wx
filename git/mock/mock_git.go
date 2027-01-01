@@ -230,6 +230,21 @@ func (mr *MockGitMockRecorder) RemoteBranchExists(ctx, gitDir, remote, branch an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoteBranchExists", reflect.TypeOf((*MockGit)(nil).RemoteBranchExists), ctx, gitDir, remote, branch)
 }
 
+// RemoteBranches mocks base method.
+func (m *MockGit) RemoteBranches(ctx context.Context, gitDir, remote string) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoteBranches", ctx, gitDir, remote)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RemoteBranches indicates an expected call of RemoteBranches.
+func (mr *MockGitMockRecorder) RemoteBranches(ctx, gitDir, remote any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoteBranches", reflect.TypeOf((*MockGit)(nil).RemoteBranches), ctx, gitDir, remote)
+}
+
 // RemoveWorktree mocks base method.
 func (m *MockGit) RemoveWorktree(ctx context.Context, gitDir, worktreeDir string, opt git.RemoveWorktreeOpt) error {
 	m.ctrl.T.Helper()

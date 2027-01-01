@@ -614,3 +614,22 @@ func TestHeadCommit(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestRemoteBranches(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	gitOutput(t, "--git-dir="+src, "branch", "feature/foo", "trunk")
+	dst := cloneBare(t, home, src)
+	gitOutput(t, "--git-dir="+dst, "fetch", "--quiet", "origin")
+	gitOutput(t, "--git-dir="+dst, "remote", "set-head", "origin", "trunk")
+	// Another remote's branches are not listed.
+	gitOutput(t, "--git-dir="+dst, "update-ref", "refs/remotes/upstream/other", "trunk")
+
+	got, err := gitcli.New().RemoteBranches(t.Context(), dst, "origin")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"feature/foo", "trunk"}, got)
+
+	got, err = gitcli.New().RemoteBranches(t.Context(), dst, "missing")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}

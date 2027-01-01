@@ -361,7 +361,7 @@ func TestRun(t *testing.T) {
 
 			args := append([]string{testCmd}, tt.args...)
 
-			err := cli.Run(ctx, runner, args, testVersion)
+			err := cli.Run(ctx, runner, mockcli.NewMockCompleter(ctrl), args, testVersion)
 			require.NoError(t, err)
 		})
 	}
@@ -380,6 +380,6 @@ func TestRunReturnsCommandError(t *testing.T) {
 		RunClone(ctx, "foo", false, command.SessionModeAttach).
 		Return(wantErr)
 
-	err := cli.Run(ctx, runner, []string{testCmd, "clone", "foo"}, "test")
+	err := cli.Run(ctx, runner, mockcli.NewMockCompleter(ctrl), []string{testCmd, "clone", "foo"}, "test")
 	require.ErrorIs(t, err, wantErr)
 }

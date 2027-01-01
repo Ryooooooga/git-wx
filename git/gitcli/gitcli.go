@@ -3,6 +3,7 @@ package gitcli
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/Ryooooooga/git-wx/git"
@@ -114,20 +115,35 @@ func (g *Git) HeadCommit(ctx context.Context, worktreeDir string) (string, bool,
 }
 
 func (g *Git) LocalBranches(ctx context.Context, gitDir string) ([]string, error) {
-	// refname:short may add a prefix to a branch whose name is ambiguous: trim the full name instead.
-	out, err := g.output(ctx, "--git-dir="+gitDir, "for-each-ref", "--format=%(refname)", branchRefPrefix)
+	return g.refs(ctx, gitDir, branchRefPrefix)
+}
+
+func (g *Git) RemoteBranches(ctx context.Context, gitDir string, remote string) ([]string, error) {
+	refs, err := g.refs(ctx, gitDir, "refs/remotes/"+remote+"/")
 	if err != nil {
 		return nil, err
 	}
 
-	branches := []string{}
+	// refs/remotes/<remote>/HEAD points to the default branch of the remote.
+	return slices.DeleteFunc(refs, func(ref string) bool { return ref == "HEAD" }), nil
+}
+
+// refs returns the names of the refs under prefix, without prefix.
+func (g *Git) refs(ctx context.Context, gitDir string, prefix string) ([]string, error) {
+	// refname:short may add a prefix to a ref whose name is ambiguous: trim the full name instead.
+	out, err := g.output(ctx, "--git-dir="+gitDir, "for-each-ref", "--format=%(refname)", prefix)
+	if err != nil {
+		return nil, err
+	}
+
+	refs := []string{}
 	for line := range strings.Lines(out) {
 		if ref := strings.TrimSpace(line); ref != "" {
-			branches = append(branches, strings.TrimPrefix(ref, branchRefPrefix))
+			refs = append(refs, strings.TrimPrefix(ref, prefix))
 		}
 	}
 
-	return branches, nil
+	return refs, nil
 }
 
 func (g *Git) BranchExists(ctx context.Context, gitDir string, branch string) (bool, error) {

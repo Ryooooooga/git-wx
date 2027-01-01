@@ -25,14 +25,14 @@ const name string = "git-wx"
 type CLI struct {
 	Version kong.VersionFlag `short:"v" help:"Print version information"`
 
-	Init       initCmd                   `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
-	Clone      cloneCmd                  `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
-	Open       openCmd                   `cmd:"" help:"Open a repository in its tmux session with a window for each worktree"`
-	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
-	Remove     removeCmd                 `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
-	Switch     switchCmd                 `cmd:"" help:"Switch to the tmux window of a worktree of the repository of the current directory"`
-	List       listCmd                   `cmd:"" help:"List the repositories"`
-	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
+	Init       initCmd       `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
+	Clone      cloneCmd      `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
+	Open       openCmd       `cmd:"" help:"Open a repository in its tmux session with a window for each worktree"`
+	Add        addCmd        `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
+	Remove     removeCmd     `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
+	Switch     switchCmd     `cmd:"" help:"Switch to the tmux window of a worktree of the repository of the current directory"`
+	List       listCmd       `cmd:"" help:"List the repositories"`
+	Completion completionCmd `cmd:"" help:"Print shell code that registers the completion of git-wx and git wx"`
 }
 
 type initCmd struct {
@@ -62,7 +62,7 @@ func (c *cloneCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type openCmd struct {
-	Repository string `arg:"" help:"<url> | <host>/<user>/<project> | <user>/<project> | <project>: the local repository whose name is it or, if only one does, ends with it"`
+	Repository string `arg:"" completion-predictor:"repository" help:"<url> | <host>/<user>/<project> | <user>/<project> | <project>: the local repository whose name is it or, if only one does, ends with it"`
 	Session    string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it or add the missing windows, and attach to it (attach), do so without attaching (detach), or do neither (none)"`
 }
 
@@ -76,7 +76,7 @@ func (c *openCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type addCmd struct {
-	Branch  string `arg:"" help:"The branch: a local one, else a new one tracking origin/<branch>, else a new one from the HEAD of the current worktree, or of the default branch outside worktrees"`
+	Branch  string `arg:"" completion-predictor:"branch" help:"The branch: a local one, else a new one tracking origin/<branch>, else a new one from the HEAD of the current worktree, or of the default branch outside worktrees"`
 	Session string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux window: add it to the repository's session, creating the session if needed, and attach to it (attach), add it without attaching (detach), or do not add one (none)"`
 }
 
@@ -90,7 +90,7 @@ func (c *addCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type removeCmd struct {
-	Branch       string `arg:"" help:"The branch whose worktree to remove"`
+	Branch       string `arg:"" completion-predictor:"worktree" help:"The branch whose worktree to remove"`
 	Force        bool   `short:"f" help:"Remove the worktree even if it has uncommitted changes or untracked files, and with --delete-branch, the branch even if it is not merged"`
 	DeleteBranch bool   `short:"d" help:"Delete the branch as well, if it is merged into its upstream or the default branch"`
 }
@@ -103,7 +103,7 @@ func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type switchCmd struct {
-	Branch  string `arg:"" help:"The branch whose worktree to switch to"`
+	Branch  string `arg:"" completion-predictor:"switch" help:"The branch whose worktree to switch to"`
 	Create  bool   `short:"c" help:"Add the worktree first, as add does"`
 	Session string `short:"s" enum:"attach,detach" default:"attach" help:"Whether to attach to the session after selecting the window: open the session and the missing windows as open does, select the window and attach to the session (attach), or only select it (detach)"`
 }
@@ -132,7 +132,7 @@ type repositoryArgs struct {
 	Session    string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it if needed and attach to it (attach), create it if needed without attaching (detach), or do not create one (none)"`
 }
 
-func Run(ctx context.Context, cmd CommandRunner, args []string, version string) error {
+func Run(ctx context.Context, cmd CommandRunner, completer Completer, args []string, version string) error {
 	var cli CLI
 	parser, err := kong.New(
 		&cli,
@@ -145,7 +145,8 @@ func Run(ctx context.Context, cmd CommandRunner, args []string, version string) 
 		return err
 	}
 
-	kongcompletion.Register(parser)
+	// With COMP_LINE set, this prints the candidates and exits.
+	kongcompletion.Register(parser, kongcompletion.WithPredictors(predictors(ctx, completer)))
 
 	kongCtx, err := parser.Parse(args[1:])
 	parser.FatalIfErrorf(err)

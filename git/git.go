@@ -24,6 +24,9 @@ type Git interface {
 	// HeadBranch returns the branch HEAD points to, which may not exist yet.
 	HeadBranch(ctx context.Context, gitDir string) (string, error)
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
+	// RemoteBranches returns the remote-tracking branches of remote, without the remote name and
+	// its HEAD, such as main for origin/main.
+	RemoteBranches(ctx context.Context, gitDir string, remote string) ([]string, error)
 	BranchExists(ctx context.Context, gitDir string, branch string) (bool, error)
 	RemoteBranchExists(ctx context.Context, gitDir string, remote string, branch string) (bool, error)
 	// DeleteBranch deletes branch, which must be merged into its upstream or HEAD unless opt.Force.

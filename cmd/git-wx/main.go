@@ -49,7 +49,8 @@ func main() {
 		SwitchCommand: command.NewSwitchCommand(logger, cfg, git, tmux),
 		ListCommand:   command.NewListCommand(logger, cfg, os.Stdout),
 	}
-	if err := cli.Run(ctx, &cmd, os.Args, version); err != nil {
+	completer := command.NewCompleter(cfg, git)
+	if err := cli.Run(ctx, &cmd, completer, os.Args, version); err != nil {
 		fmt.Fprintf(os.Stderr, "git-wx: %v\n", err)
 		os.Exit(1)
 	}
