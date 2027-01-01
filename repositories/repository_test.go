@@ -1,6 +1,8 @@
 package repositories_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -315,4 +317,63 @@ func TestFromDirErrors(t *testing.T) {
 			assert.Nil(t, got)
 		})
 	}
+}
+
+func TestList(t *testing.T) {
+	t.Parallel()
+
+	rootDir := t.TempDir()
+	for _, dir := range []string{
+		"github.com/user/project/project.git",
+		"github.com/user/project/main",
+		"github.com/user-2/project/project.git",
+		"github.com/other/tool/tool.git",
+		"example.com/user/project/project.git",
+		// Not repositories: no bare repository, a bare repository of another name, too shallow or
+		// too deep.
+		"github.com/user/empty/main",
+		"github.com/user/renamed/other.git",
+		"github.com/shallow.git",
+		"github.com/user/project/main/deep.git",
+	} {
+		require.NoError(t, os.MkdirAll(filepath.Join(rootDir, dir), 0o755))
+	}
+	// A file is not a bare repository.
+	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "github.com", "user", "file"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(rootDir, "github.com", "user", "file", "file.git"), nil, 0o600))
+
+	repos, err := repositories.List(rootDir)
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(repos))
+	for _, repo := range repos {
+		names = append(names, repo.Name())
+	}
+	assert.Equal(t, []string{
+		"example.com/user/project",
+		"github.com/other/tool",
+		"github.com/user-2/project",
+		"github.com/user/project",
+	}, names)
+	assert.Equal(t, filepath.Join(rootDir, "example.com", "user", "project"), repos[0].ProjectDir)
+}
+
+func TestListEscapesRootDir(t *testing.T) {
+	t.Parallel()
+
+	rootDir := filepath.Join(t.TempDir(), "[dev]*")
+	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "github.com", "user", "project", "project.git"), 0o755))
+
+	repos, err := repositories.List(rootDir)
+	require.NoError(t, err)
+	require.Len(t, repos, 1)
+	assert.Equal(t, "github.com/user/project", repos[0].Name())
+}
+
+func TestListMissingRootDir(t *testing.T) {
+	t.Parallel()
+
+	repos, err := repositories.List(filepath.Join(t.TempDir(), "missing"))
+	require.NoError(t, err)
+	assert.Empty(t, repos)
 }

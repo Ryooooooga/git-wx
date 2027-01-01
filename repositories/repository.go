@@ -3,6 +3,7 @@ package repositories
 import (
 	"fmt"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -107,6 +108,43 @@ func (r *Repository) RemoteURL(ssh bool) string {
 	}
 	return fmt.Sprintf("https://%s/%s/%s", r.Host, r.User, r.Project)
 }
+
+// List returns the repositories under rootDir, which are the project directories
+// `<host>/<user>/<project>` that have the bare repository `<project>.git`, sorted by name.
+func List(rootDir string) ([]*Repository, error) {
+	bareDirs, err := filepath.Glob(filepath.Join(globEscape(rootDir), "*", "*", "*", "*.git"))
+	if err != nil {
+		return nil, err
+	}
+
+	repos := []*Repository{}
+	for _, bareDir := range bareDirs {
+		projectDir := filepath.Dir(bareDir)
+		project := filepath.Base(projectDir)
+		if filepath.Base(bareDir) != project+".git" {
+			continue
+		}
+		if info, err := os.Stat(bareDir); err != nil || !info.IsDir() {
+			continue
+		}
+
+		user := filepath.Dir(projectDir)
+		host := filepath.Dir(user)
+		repos = append(repos, newRepository(rootDir, filepath.Base(host), filepath.Base(user), project, opt.None[string]()))
+	}
+
+	// Glob sorts by path, which is not the order of names: `a-b/x` comes before `a/x`.
+	slices.SortFunc(repos, func(a, b *Repository) int { return strings.Compare(a.Name(), b.Name()) })
+
+	return repos, nil
+}
+
+// globEscape escapes the characters that filepath.Match treats as special.
+func globEscape(path string) string {
+	return globReplacer.Replace(path)
+}
+
+var globReplacer = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
 
 // FromDir returns the repository whose project directory is dir or contains dir, such as one of its
 // worktrees. Both paths must be absolute and cleaned in the same way, such as with symlinks
