@@ -23,7 +23,8 @@ type Git interface {
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
 	BranchExists(ctx context.Context, gitDir string, branch string) (bool, error)
 	RemoteBranchExists(ctx context.Context, gitDir string, remote string, branch string) (bool, error)
-	DeleteBranch(ctx context.Context, gitDir string, branch string) error
+	// DeleteBranch deletes branch, which must be merged into its upstream or HEAD unless opt.Force.
+	DeleteBranch(ctx context.Context, gitDir string, branch string, opt DeleteBranchOpt) error
 	// SetUpstream sets upstream, such as origin/main, as the upstream of branch.
 	SetUpstream(ctx context.Context, gitDir string, branch string, upstream string) error
 
@@ -52,6 +53,11 @@ type NewBranchOpt struct {
 	StartPoint string
 	// Track sets StartPoint, which must then be a remote-tracking branch, as the upstream of the branch.
 	Track bool
+}
+
+type DeleteBranchOpt struct {
+	// Force deletes the branch even if it is not merged.
+	Force bool
 }
 
 type RemoveWorktreeOpt struct {

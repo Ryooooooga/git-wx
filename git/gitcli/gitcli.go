@@ -138,8 +138,14 @@ func (g *Git) refExists(ctx context.Context, gitDir string, ref string) (bool, e
 	return true, nil
 }
 
-func (g *Git) DeleteBranch(ctx context.Context, gitDir string, branch string) error {
-	_, err := g.output(ctx, "--git-dir="+gitDir, "branch", "--quiet", "--delete", "--force", "--", branch)
+func (g *Git) DeleteBranch(ctx context.Context, gitDir string, branch string, opt git.DeleteBranchOpt) error {
+	args := []string{"--git-dir=" + gitDir, "branch", "--quiet", "--delete"}
+	if opt.Force {
+		args = append(args, "--force")
+	}
+	args = append(args, "--", branch)
+
+	_, err := g.output(ctx, args...)
 	return err
 }
 

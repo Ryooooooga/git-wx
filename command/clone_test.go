@@ -88,8 +88,8 @@ func TestRunClone(t *testing.T) {
 		gomock.InOrder(
 			ct.git.EXPECT().HeadBranch(ctx, bareDir).Return("develop", nil),
 			ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{"develop", "feature/foo", "other"}, nil),
-			ct.git.EXPECT().DeleteBranch(ctx, bareDir, "feature/foo").Return(nil),
-			ct.git.EXPECT().DeleteBranch(ctx, bareDir, "other").Return(nil),
+			ct.git.EXPECT().DeleteBranch(ctx, bareDir, "feature/foo", git.DeleteBranchOpt{Force: true}).Return(nil),
+			ct.git.EXPECT().DeleteBranch(ctx, bareDir, "other", git.DeleteBranchOpt{Force: true}).Return(nil),
 			ct.git.EXPECT().BranchExists(ctx, bareDir, "develop").Return(true, nil),
 			ct.git.EXPECT().SetUpstream(ctx, bareDir, "develop", "origin/develop").Return(nil),
 			ct.git.EXPECT().
@@ -315,7 +315,7 @@ func TestRunCloneGitErrors(t *testing.T) {
 				ct.git.EXPECT().Fetch(ctx, bareDir, gomock.Any()).Return(errAt(fetchStep)),
 				ct.git.EXPECT().HeadBranch(ctx, bareDir).Return("main", errAt(headBranchStep)),
 				ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{"main", "other"}, errAt(localBranchesStep)),
-				ct.git.EXPECT().DeleteBranch(ctx, bareDir, "other").Return(errAt(deleteBranchStep)),
+				ct.git.EXPECT().DeleteBranch(ctx, bareDir, "other", git.DeleteBranchOpt{Force: true}).Return(errAt(deleteBranchStep)),
 				ct.git.EXPECT().BranchExists(ctx, bareDir, "main").Return(true, errAt(branchExistsStep)),
 				ct.git.EXPECT().SetUpstream(ctx, bareDir, gomock.Any(), gomock.Any()).Return(errAt(setUpstreamStep)),
 				ct.git.EXPECT().AddWorktree(ctx, bareDir, gomock.Any(), gomock.Any(), gomock.Any()).Return(errAt(addWorktreeStep)),

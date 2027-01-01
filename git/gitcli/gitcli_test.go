@@ -364,16 +364,19 @@ func TestDeleteBranch(t *testing.T) {
 	home := setupGit(t)
 	src := initBareWithCommit(t, home)
 	gitOutput(t, "--git-dir="+src, "branch", "feature", "trunk")
-	// An unmerged branch is deleted too.
 	gitOutput(t, "--git-dir="+src, "update-ref", "refs/heads/unmerged",
 		gitOutput(t, "--git-dir="+src, "commit-tree", "-m", "x", "trunk^{tree}"))
 	g := gitcli.New()
 
-	require.NoError(t, g.DeleteBranch(t.Context(), src, "feature"))
-	require.NoError(t, g.DeleteBranch(t.Context(), src, "unmerged"))
+	// A branch merged into HEAD, the default branch of the bare repository, is deleted without force.
+	require.NoError(t, g.DeleteBranch(t.Context(), src, "feature", git.DeleteBranchOpt{Force: false}))
+
+	// An unmerged branch is deleted only with force.
+	require.Error(t, g.DeleteBranch(t.Context(), src, "unmerged", git.DeleteBranchOpt{Force: false}))
+	require.NoError(t, g.DeleteBranch(t.Context(), src, "unmerged", git.DeleteBranchOpt{Force: true}))
 	assert.Equal(t, "refs/heads/trunk", gitOutput(t, "--git-dir="+src, "for-each-ref", "--format=%(refname)", "refs/heads/"))
 
-	require.Error(t, g.DeleteBranch(t.Context(), src, "missing"))
+	require.Error(t, g.DeleteBranch(t.Context(), src, "missing", git.DeleteBranchOpt{Force: true}))
 }
 
 func TestSetUpstream(t *testing.T) {

@@ -113,17 +113,17 @@ func (mr *MockGitMockRecorder) Clone(ctx, url, gitDir, opt any) *gomock.Call {
 }
 
 // DeleteBranch mocks base method.
-func (m *MockGit) DeleteBranch(ctx context.Context, gitDir, branch string) error {
+func (m *MockGit) DeleteBranch(ctx context.Context, gitDir, branch string, opt git.DeleteBranchOpt) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteBranch", ctx, gitDir, branch)
+	ret := m.ctrl.Call(m, "DeleteBranch", ctx, gitDir, branch, opt)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteBranch indicates an expected call of DeleteBranch.
-func (mr *MockGitMockRecorder) DeleteBranch(ctx, gitDir, branch any) *gomock.Call {
+func (mr *MockGitMockRecorder) DeleteBranch(ctx, gitDir, branch, opt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBranch", reflect.TypeOf((*MockGit)(nil).DeleteBranch), ctx, gitDir, branch)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBranch", reflect.TypeOf((*MockGit)(nil).DeleteBranch), ctx, gitDir, branch, opt)
 }
 
 // Fetch mocks base method.

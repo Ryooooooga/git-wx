@@ -89,7 +89,7 @@ func (c *CloneCommand) cloneRepo(ctx context.Context, repo *repositories.Reposit
 	}
 	for _, other := range branches {
 		if other != branch {
-			if err := c.git.DeleteBranch(ctx, bareDir, other); err != nil {
+			if err := c.git.DeleteBranch(ctx, bareDir, other, git.DeleteBranchOpt{Force: true}); err != nil {
 				return "", err
 			}
 		}

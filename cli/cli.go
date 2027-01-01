@@ -14,7 +14,7 @@ type CommandRunner interface {
 	RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
-	RunRemove(ctx context.Context, branch string, force bool) error
+	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
 }
 
 const name string = "git-wx"
@@ -70,12 +70,16 @@ func (c *addCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type removeCmd struct {
-	Branch string `arg:"" help:"The branch whose worktree to remove: the branch itself is kept"`
-	Force  bool   `short:"f" help:"Remove the worktree even if it has uncommitted changes or untracked files"`
+	Branch       string `arg:"" help:"The branch whose worktree to remove"`
+	Force        bool   `short:"f" help:"Remove the worktree even if it has uncommitted changes or untracked files, and with --delete-branch, the branch even if it is not merged"`
+	DeleteBranch bool   `short:"d" help:"Delete the branch as well, if it is merged into its upstream or the default branch"`
 }
 
 func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
-	return cmd.RunRemove(ctx, c.Branch, c.Force)
+	return cmd.RunRemove(ctx, c.Branch, command.RemoveOpt{
+		Force:        c.Force,
+		DeleteBranch: c.DeleteBranch,
+	})
 }
 
 // repositoryArgs are the arguments shared by the commands that create a repository.

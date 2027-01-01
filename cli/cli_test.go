@@ -39,7 +39,7 @@ func TestRun(t *testing.T) {
 
 	type removeCall struct {
 		branch string
-		force  bool
+		opt    command.RemoveOpt
 	}
 
 	tests := []struct {
@@ -120,7 +120,7 @@ func TestRun(t *testing.T) {
 			init:   nil,
 			clone:  nil,
 			add:    nil,
-			remove: &removeCall{branch: "feature/foo", force: false},
+			remove: &removeCall{branch: "feature/foo", opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
 		},
 		{
 			name:   "remove with a long flag",
@@ -128,7 +128,7 @@ func TestRun(t *testing.T) {
 			init:   nil,
 			clone:  nil,
 			add:    nil,
-			remove: &removeCall{branch: "feature", force: true},
+			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 		},
 		{
 			name:   "rm with a short flag",
@@ -136,7 +136,23 @@ func TestRun(t *testing.T) {
 			init:   nil,
 			clone:  nil,
 			add:    nil,
-			remove: &removeCall{branch: "v1.2", force: true},
+			remove: &removeCall{branch: "v1.2", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
+		},
+		{
+			name:   "remove with --delete-branch",
+			args:   []string{"remove", "--delete-branch", "feature"},
+			init:   nil,
+			clone:  nil,
+			add:    nil,
+			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
+		},
+		{
+			name:   "rm with combined short flags",
+			args:   []string{"rm", "-df", "feature"},
+			init:   nil,
+			clone:  nil,
+			add:    nil,
+			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
 		},
 	}
 
@@ -167,7 +183,7 @@ func TestRun(t *testing.T) {
 			}
 			if c := tt.remove; c != nil {
 				runner.EXPECT().
-					RunRemove(ctx, c.branch, c.force).
+					RunRemove(ctx, c.branch, c.opt).
 					Return(nil)
 			}
 

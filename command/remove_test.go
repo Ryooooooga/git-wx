@@ -99,7 +99,7 @@ func TestRunRemove(t *testing.T) {
 
 		rt.expectNoSession(ctx)
 
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.NoError(t, err)
 		assert.NoDirExists(t, filepath.Join(rt.projectDir, "feature"))
 		assert.DirExists(t, rt.projectDir)
@@ -119,7 +119,7 @@ func TestRunRemove(t *testing.T) {
 
 		rt.expectNoSession(ctx)
 
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.NoError(t, err)
 		assert.DirExists(t, filepath.Join(rt.projectDir, "feature", "bar"))
 	})
@@ -136,7 +136,7 @@ func TestRunRemove(t *testing.T) {
 
 		rt.expectNoSession(ctx)
 
-		err := rt.cmd.RunRemove(ctx, "main", true)
+		err := rt.cmd.RunRemove(ctx, "main", command.RemoveOpt{Force: true, DeleteBranch: false})
 		require.NoError(t, err)
 		assert.DirExists(t, rt.projectDir)
 	})
@@ -160,7 +160,7 @@ func TestRunRemove(t *testing.T) {
 			rt.tmux.EXPECT().KillWindow(ctx, tmux.WindowID("@2")).Return(nil),
 		)
 
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.NoError(t, err)
 	})
 
@@ -174,10 +174,46 @@ func TestRunRemove(t *testing.T) {
 		rt.tmux.EXPECT().SanitizeSessionName("github.com/user/project").Return(removeTestSession)
 		rt.tmux.EXPECT().HasSession(ctx, removeTestSession).Return(false, assert.AnError)
 
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.NoError(t, err)
 		assert.Contains(t, rt.log.String(), "level=WARN")
 		assert.Contains(t, rt.log.String(), "failed to close the windows")
+	})
+
+	t.Run("deletes the branch", func(t *testing.T) {
+		ctx := t.Context()
+		rt := newRemoveTest(t)
+		worktreeDir := filepath.Join(rt.projectDir, "feature", "foo")
+
+		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
+		gomock.InOrder(
+			rt.git.EXPECT().
+				RemoveWorktree(ctx, rt.bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: false}).
+				DoAndReturn(removeDir(worktreeDir)),
+			rt.git.EXPECT().DeleteBranch(ctx, rt.bareDir, "feature/foo", git.DeleteBranchOpt{Force: false}).Return(nil),
+		)
+		rt.expectNoSession(ctx)
+
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: true})
+		require.NoError(t, err)
+	})
+
+	t.Run("force deletes the branch", func(t *testing.T) {
+		ctx := t.Context()
+		rt := newRemoveTest(t)
+		worktreeDir := filepath.Join(rt.projectDir, "feature", "foo")
+
+		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
+		gomock.InOrder(
+			rt.git.EXPECT().
+				RemoveWorktree(ctx, rt.bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: true}).
+				DoAndReturn(removeDir(worktreeDir)),
+			rt.git.EXPECT().DeleteBranch(ctx, rt.bareDir, "feature/foo", git.DeleteBranchOpt{Force: true}).Return(nil),
+		)
+		rt.expectNoSession(ctx)
+
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: true, DeleteBranch: true})
+		require.NoError(t, err)
 	})
 }
 
@@ -188,7 +224,7 @@ func TestRunRemoveErrors(t *testing.T) {
 
 		rt.config.EXPECT().RootDir(ctx).Return("", assert.AnError)
 
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.ErrorIs(t, err, assert.AnError)
 	})
 
@@ -200,7 +236,7 @@ func TestRunRemoveErrors(t *testing.T) {
 		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
 
 		// No git calls are expected.
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.Error(t, err)
 	})
 
@@ -211,7 +247,7 @@ func TestRunRemoveErrors(t *testing.T) {
 		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
 
 		// No git calls are expected.
-		err := rt.cmd.RunRemove(ctx, "missing", false)
+		err := rt.cmd.RunRemove(ctx, "missing", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.ErrorContains(t, err, "no worktree")
 	})
 
@@ -223,8 +259,24 @@ func TestRunRemoveErrors(t *testing.T) {
 		rt.git.EXPECT().RemoveWorktree(ctx, rt.bareDir, gomock.Any(), gomock.Any()).Return(assert.AnError)
 
 		// No tmux calls are expected: the windows stay when the worktree does.
-		err := rt.cmd.RunRemove(ctx, "feature/foo", false)
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: false})
 		require.ErrorIs(t, err, assert.AnError)
 		assert.DirExists(t, filepath.Join(rt.projectDir, "feature", "foo"))
+	})
+
+	t.Run("DeleteBranch fails", func(t *testing.T) {
+		ctx := t.Context()
+		rt := newRemoveTest(t)
+		worktreeDir := filepath.Join(rt.projectDir, "feature", "foo")
+
+		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
+		rt.git.EXPECT().RemoveWorktree(ctx, rt.bareDir, worktreeDir, gomock.Any()).DoAndReturn(removeDir(worktreeDir))
+		rt.git.EXPECT().DeleteBranch(ctx, rt.bareDir, "feature/foo", gomock.Any()).Return(assert.AnError)
+		// The windows are closed anyway, as the worktree is gone.
+		rt.expectNoSession(ctx)
+
+		err := rt.cmd.RunRemove(ctx, "feature/foo", command.RemoveOpt{Force: false, DeleteBranch: true})
+		require.ErrorIs(t, err, assert.AnError)
+		assert.NoDirExists(t, worktreeDir)
 	})
 }
