@@ -48,10 +48,8 @@ func (c *InitCommand) RunInit(ctx context.Context, repository string, ssh bool, 
 		return err
 	}
 
-	worktreeDir := repo.WorktreeDir(defaultBranch)
-
-	_, err = WithDirCleanup(repo.ProjectDir, func() (struct{}, error) {
-		return struct{}{}, c.initRepo(ctx, repo, defaultBranch, repo.WorktreeDir(defaultBranch), ssh)
+	worktreeDir, err := WithDirCleanup(repo.ProjectDir, func() (string, error) {
+		return c.initRepo(ctx, repo, defaultBranch, ssh)
 	})
 	if err != nil {
 		return err
@@ -66,29 +64,30 @@ func (c *InitCommand) RunInit(ctx context.Context, repository string, ssh bool, 
 	return nil
 }
 
-func (c *InitCommand) initRepo(ctx context.Context, repo *repositories.Repository, branch string, worktreeDir string, ssh bool) error {
+func (c *InitCommand) initRepo(ctx context.Context, repo *repositories.Repository, branch string, ssh bool) (string, error) {
 	bareDir := repo.BareDir()
+	worktreeDir := repo.WorktreeDir(branch)
 
 	err := c.git.Init(ctx, bareDir, git.InitOpt{
 		DefaultBranch: opt.Some(branch),
 		Bare:          true,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err := c.git.AddRemote(ctx, bareDir, git.RemoteOrigin, repo.RemoteURL(ssh)); err != nil {
-		return err
+		return "", err
 	}
 	if err := c.git.SetLocalConfig(ctx, bareDir, git.ConfigKeyRemoteFetch(git.RemoteOrigin), git.ConfigValueFetchRefspec(git.RemoteOrigin)); err != nil {
-		return err
+		return "", err
 	}
 
 	err = c.git.AddWorktree(ctx, bareDir, branch, repo.WorktreeDir(branch), git.AddWorktreeOpt{
 		Orphan: true,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	return nil
+	return worktreeDir, nil
 }
