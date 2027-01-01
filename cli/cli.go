@@ -13,6 +13,7 @@ import (
 type CommandRunner interface {
 	RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
+	RunOpen(ctx context.Context, repository string, session command.SessionMode) error
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
 	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
 }
@@ -24,6 +25,7 @@ type CLI struct {
 
 	Init       initCmd                   `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
 	Clone      cloneCmd                  `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
+	Open       openCmd                   `cmd:"" help:"Open a repository in its tmux session with a window for each worktree"`
 	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
 	Remove     removeCmd                 `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
@@ -53,6 +55,20 @@ func (c *cloneCmd) Run(ctx context.Context, cmd CommandRunner) error {
 	}
 
 	return cmd.RunClone(ctx, c.Repository, c.SSH, session)
+}
+
+type openCmd struct {
+	Repository string `arg:"" help:"<url> | <host>/<user>/<project> | <user>/<project> | <project>: the local repository whose name is it or, if only one does, ends with it"`
+	Session    string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it or add the missing windows, and attach to it (attach), do so without attaching (detach), or do neither (none)"`
+}
+
+func (c *openCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunOpen(ctx, c.Repository, session)
 }
 
 type addCmd struct {

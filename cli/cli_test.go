@@ -32,6 +32,11 @@ func TestRun(t *testing.T) {
 		session    command.SessionMode
 	}
 
+	type openCall struct {
+		repository string
+		session    command.SessionMode
+	}
+
 	type addCall struct {
 		branch  string
 		session command.SessionMode
@@ -47,6 +52,7 @@ func TestRun(t *testing.T) {
 		args   []string
 		init   *initCall
 		clone  *cloneCall
+		open   *openCall
 		add    *addCall
 		remove *removeCall
 	}{
@@ -55,6 +61,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"init", "foo"},
 			init:   &initCall{repository: "foo", ssh: false, session: command.SessionModeAttach},
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: nil,
 		},
@@ -63,6 +70,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"init", "--ssh", "--session=detach", "user/project"},
 			init:   &initCall{repository: "user/project", ssh: true, session: command.SessionModeDetach},
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: nil,
 		},
@@ -71,6 +79,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"init", "-p", "-s", "none", "github.com/user/project"},
 			init:   &initCall{repository: "github.com/user/project", ssh: true, session: command.SessionModeNone},
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: nil,
 		},
@@ -79,6 +88,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"clone", "https://github.com/user/project.git"},
 			init:   nil,
 			clone:  &cloneCall{repository: "https://github.com/user/project.git", ssh: false, session: command.SessionModeAttach},
+			open:   nil,
 			add:    nil,
 			remove: nil,
 		},
@@ -87,6 +97,34 @@ func TestRun(t *testing.T) {
 			args:   []string{"clone", "-p", "--session", "detach", "user/project"},
 			init:   nil,
 			clone:  &cloneCall{repository: "user/project", ssh: true, session: command.SessionModeDetach},
+			open:   nil,
+			add:    nil,
+			remove: nil,
+		},
+		{
+			name:   "open with defaults",
+			args:   []string{"open", "user/project"},
+			init:   nil,
+			clone:  nil,
+			open:   &openCall{repository: "user/project", session: command.SessionModeAttach},
+			add:    nil,
+			remove: nil,
+		},
+		{
+			name:   "open with a long flag",
+			args:   []string{"open", "--session=detach", "project"},
+			init:   nil,
+			clone:  nil,
+			open:   &openCall{repository: "project", session: command.SessionModeDetach},
+			add:    nil,
+			remove: nil,
+		},
+		{
+			name:   "open with a short flag",
+			args:   []string{"open", "-s", "none", "https://github.com/user/project"},
+			init:   nil,
+			clone:  nil,
+			open:   &openCall{repository: "https://github.com/user/project", session: command.SessionModeNone},
 			add:    nil,
 			remove: nil,
 		},
@@ -95,6 +133,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"add", "feature/foo"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    &addCall{branch: "feature/foo", session: command.SessionModeAttach},
 			remove: nil,
 		},
@@ -103,6 +142,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"add", "--session=detach", "feature"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    &addCall{branch: "feature", session: command.SessionModeDetach},
 			remove: nil,
 		},
@@ -111,6 +151,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"add", "-s", "none", "v1.2"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    &addCall{branch: "v1.2", session: command.SessionModeNone},
 			remove: nil,
 		},
@@ -119,6 +160,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"remove", "feature/foo"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature/foo", opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
 		},
@@ -127,6 +169,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"remove", "--force", "feature"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 		},
@@ -135,6 +178,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"rm", "-f", "v1.2"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "v1.2", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 		},
@@ -143,6 +187,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"remove", "--delete-branch", "feature"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
 		},
@@ -151,6 +196,7 @@ func TestRun(t *testing.T) {
 			args:   []string{"rm", "-df", "feature"},
 			init:   nil,
 			clone:  nil,
+			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
 		},
@@ -176,6 +222,11 @@ func TestRun(t *testing.T) {
 					Return(nil)
 			}
 
+			if c := tt.open; c != nil {
+				runner.EXPECT().
+					RunOpen(ctx, c.repository, c.session).
+					Return(nil)
+			}
 			if c := tt.add; c != nil {
 				runner.EXPECT().
 					RunAdd(ctx, c.branch, c.session).

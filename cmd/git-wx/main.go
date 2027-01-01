@@ -19,6 +19,7 @@ var _ cli.CommandRunner = (*commands)(nil)
 type commands struct {
 	*command.InitCommand
 	*command.CloneCommand
+	*command.OpenCommand
 	*command.AddCommand
 	*command.RemoveCommand
 }
@@ -40,6 +41,7 @@ func main() {
 	cmd := commands{
 		InitCommand:   command.NewInitCommand(logger, cfg, git, tmux),
 		CloneCommand:  command.NewCloneCommand(logger, cfg, git, tmux),
+		OpenCommand:   command.NewOpenCommand(logger, cfg, git, tmux),
 		AddCommand:    command.NewAddCommand(logger, cfg, git, tmux),
 		RemoveCommand: command.NewRemoveCommand(logger, cfg, git, tmux),
 	}
