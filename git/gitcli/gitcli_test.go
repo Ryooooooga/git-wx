@@ -478,3 +478,49 @@ func TestAddWorktreeNewBranch(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestRemoveWorktree(t *testing.T) {
+	t.Run("removes a clean worktree", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		worktreeDir := filepath.Join(home, "src", "feature", "foo")
+		g := gitcli.New()
+		require.NoError(t, g.AddWorktreeNewBranch(t.Context(), bareDir, "feature/foo", worktreeDir, git.NewBranchOpt{StartPoint: "trunk", Track: false}))
+
+		err := g.RemoveWorktree(t.Context(), bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: false})
+		require.NoError(t, err)
+
+		assert.NoDirExists(t, worktreeDir)
+		assert.NotContains(t, gitOutput(t, "--git-dir="+bareDir, "worktree", "list"), worktreeDir)
+		// The branch is kept.
+		gitOutput(t, "--git-dir="+bareDir, "show-ref", "--verify", "refs/heads/feature/foo")
+	})
+
+	t.Run("refuses a dirty worktree without force", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		worktreeDir := filepath.Join(home, "src", "feature")
+		g := gitcli.New()
+		require.NoError(t, g.AddWorktreeNewBranch(t.Context(), bareDir, "feature", worktreeDir, git.NewBranchOpt{StartPoint: "trunk", Track: false}))
+		require.NoError(t, os.WriteFile(filepath.Join(worktreeDir, "untracked"), nil, 0o600))
+
+		err := g.RemoveWorktree(t.Context(), bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: false})
+		require.Error(t, err)
+		assert.DirExists(t, worktreeDir)
+
+		err = g.RemoveWorktree(t.Context(), bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: true})
+		require.NoError(t, err)
+		assert.NoDirExists(t, worktreeDir)
+	})
+
+	t.Run("fails on a directory that is not a worktree", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		dir := filepath.Join(home, "src", "other")
+		require.NoError(t, os.MkdirAll(dir, 0o755))
+
+		err := gitcli.New().RemoveWorktree(t.Context(), bareDir, dir, git.RemoveWorktreeOpt{Force: true})
+		require.Error(t, err)
+		assert.DirExists(t, dir)
+	})
+}

@@ -69,6 +69,30 @@ func (t *Tmux) SelectWindow(ctx context.Context, window tmux.WindowID) error {
 	return err
 }
 
+func (t *Tmux) Windows(ctx context.Context, session tmux.SessionName) ([]tmux.Window, error) {
+	// A window ID has no tab, so the name is everything after the first one.
+	out, err := t.output(ctx, "list-windows", "-t", exactTarget(session)+":", "-F", "#{window_id}\t#{window_name}")
+	if err != nil {
+		return nil, err
+	}
+
+	windows := []tmux.Window{}
+	for line := range strings.Lines(out) {
+		id, name, ok := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		if !ok {
+			continue
+		}
+		windows = append(windows, tmux.Window{ID: tmux.WindowID(id), Name: name})
+	}
+
+	return windows, nil
+}
+
+func (t *Tmux) KillWindow(ctx context.Context, window tmux.WindowID) error {
+	_, err := t.output(ctx, "kill-window", "-t", string(window))
+	return err
+}
+
 func (t *Tmux) AttachSession(ctx context.Context, session tmux.SessionName) error {
 	if insideTmux() {
 		_, err := t.output(ctx, "switch-client", "-t", exactTarget(session))

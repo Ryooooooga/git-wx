@@ -171,3 +171,14 @@ func (g *Git) AddWorktreeNewBranch(ctx context.Context, gitDir string, branch st
 	_, err := g.output(ctx, "--git-dir="+gitDir, "worktree", "add", "--quiet", track, "-b", branch, "--", worktreeDir, opt.StartPoint)
 	return err
 }
+
+func (g *Git) RemoveWorktree(ctx context.Context, gitDir string, worktreeDir string, opt git.RemoveWorktreeOpt) error {
+	args := []string{"--git-dir=" + gitDir, "worktree", "remove"}
+	if opt.Force {
+		args = append(args, "--force")
+	}
+	args = append(args, "--", worktreeDir)
+
+	_, err := g.output(ctx, args...)
+	return err
+}

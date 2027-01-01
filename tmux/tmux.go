@@ -14,6 +14,10 @@ type Tmux interface {
 	NewWindow(ctx context.Context, session SessionName, window string, dir string) (WindowID, error)
 	// SelectWindow makes window the current window of its session.
 	SelectWindow(ctx context.Context, window WindowID) error
+	// Windows returns the windows of session.
+	Windows(ctx context.Context, session SessionName) ([]Window, error)
+	// KillWindow closes window.
+	KillWindow(ctx context.Context, window WindowID) error
 	// AttachSession attaches to session from outside the multiplexer, or switches the client to
 	// it from inside.
 	AttachSession(ctx context.Context, session SessionName) error
@@ -23,3 +27,8 @@ type SessionName string
 
 // WindowID identifies a window uniquely across the server, such as @1.
 type WindowID string
+
+type Window struct {
+	ID   WindowID
+	Name string
+}

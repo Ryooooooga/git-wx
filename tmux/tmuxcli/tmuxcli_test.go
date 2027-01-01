@@ -178,3 +178,39 @@ func TestSelectWindow(t *testing.T) {
 
 	require.Error(t, tm.SelectWindow(ctx, "@999"))
 }
+
+func TestWindows(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "project", "main", t.TempDir()))
+	require.NoError(t, tm.NewSession(ctx, "project-2", "other", t.TempDir()))
+	window, err := tm.NewWindow(ctx, "project", "feature/foo:x", t.TempDir())
+	require.NoError(t, err)
+
+	got, err := tm.Windows(ctx, "project")
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, "main", got[0].Name)
+	assert.Regexp(t, `^@\d+$`, string(got[0].ID))
+	assert.Equal(t, tmux.Window{ID: window, Name: "feature/foo:x"}, got[1])
+
+	_, err = tm.Windows(ctx, "missing")
+	require.Error(t, err)
+}
+
+func TestKillWindow(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "project", "main", t.TempDir()))
+	window, err := tm.NewWindow(ctx, "project", "feature", t.TempDir())
+	require.NoError(t, err)
+
+	require.NoError(t, tm.KillWindow(ctx, window))
+	assert.Equal(t, "main", tmuxOutput(t, "list-windows", "-t", "=project", "-F", "#{window_name}"))
+
+	require.Error(t, tm.KillWindow(ctx, "@999"))
+}

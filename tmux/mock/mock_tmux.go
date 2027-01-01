@@ -70,6 +70,20 @@ func (mr *MockTmuxMockRecorder) HasSession(ctx, session any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HasSession", reflect.TypeOf((*MockTmux)(nil).HasSession), ctx, session)
 }
 
+// KillWindow mocks base method.
+func (m *MockTmux) KillWindow(ctx context.Context, window tmux.WindowID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KillWindow", ctx, window)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// KillWindow indicates an expected call of KillWindow.
+func (mr *MockTmuxMockRecorder) KillWindow(ctx, window any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KillWindow", reflect.TypeOf((*MockTmux)(nil).KillWindow), ctx, window)
+}
+
 // NewSession mocks base method.
 func (m *MockTmux) NewSession(ctx context.Context, session tmux.SessionName, window, dir string) error {
 	m.ctrl.T.Helper()
@@ -125,4 +139,19 @@ func (m *MockTmux) SelectWindow(ctx context.Context, window tmux.WindowID) error
 func (mr *MockTmuxMockRecorder) SelectWindow(ctx, window any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SelectWindow", reflect.TypeOf((*MockTmux)(nil).SelectWindow), ctx, window)
+}
+
+// Windows mocks base method.
+func (m *MockTmux) Windows(ctx context.Context, session tmux.SessionName) ([]tmux.Window, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Windows", ctx, session)
+	ret0, _ := ret[0].([]tmux.Window)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Windows indicates an expected call of Windows.
+func (mr *MockTmuxMockRecorder) Windows(ctx, session any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Windows", reflect.TypeOf((*MockTmux)(nil).Windows), ctx, session)
 }

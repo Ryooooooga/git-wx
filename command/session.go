@@ -99,3 +99,33 @@ func OpenWindow(ctx context.Context, tm tmux.Tmux, repo *repositories.Repository
 
 	return nil
 }
+
+// CloseWindows closes the windows for the worktree of branch in the session of repo, which are those
+// named after branch as OpenWindow names them. It does nothing if the session does not exist.
+func CloseWindows(ctx context.Context, tm tmux.Tmux, repo *repositories.Repository, branch string) error {
+	session := tm.SanitizeSessionName(repo.Name())
+
+	exists, err := tm.HasSession(ctx, session)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return nil
+	}
+
+	windows, err := tm.Windows(ctx, session)
+	if err != nil {
+		return err
+	}
+
+	for _, window := range windows {
+		if window.Name != branch {
+			continue
+		}
+		if err := tm.KillWindow(ctx, window.ID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

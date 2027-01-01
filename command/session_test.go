@@ -316,3 +316,96 @@ func TestOpenWindowErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestCloseWindows(t *testing.T) {
+	t.Parallel()
+
+	t.Run("closes the windows named after the branch", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		ctrl := gomock.NewController(t)
+		tm := mocktmux.NewMockTmux(ctrl)
+
+		gomock.InOrder(
+			tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession),
+			tm.EXPECT().HasSession(ctx, testSession).Return(true, nil),
+			tm.EXPECT().Windows(ctx, testSession).Return([]tmux.Window{
+				{ID: "@1", Name: "main"},
+				{ID: "@2", Name: "feature/foo"},
+				{ID: "@3", Name: "feature"},
+				{ID: "@4", Name: "feature/foo"},
+			}, nil),
+			tm.EXPECT().KillWindow(ctx, tmux.WindowID("@2")).Return(nil),
+			tm.EXPECT().KillWindow(ctx, tmux.WindowID("@4")).Return(nil),
+		)
+
+		err := command.CloseWindows(ctx, tm, newTestRepository(t), "feature/foo")
+		require.NoError(t, err)
+	})
+
+	t.Run("does nothing without the session", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		ctrl := gomock.NewController(t)
+		tm := mocktmux.NewMockTmux(ctrl)
+
+		gomock.InOrder(
+			tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession),
+			tm.EXPECT().HasSession(ctx, testSession).Return(false, nil),
+		)
+
+		err := command.CloseWindows(ctx, tm, newTestRepository(t), testBranch)
+		require.NoError(t, err)
+	})
+}
+
+func TestCloseWindowsErrors(t *testing.T) {
+	t.Parallel()
+
+	t.Run("HasSession fails", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		ctrl := gomock.NewController(t)
+		tm := mocktmux.NewMockTmux(ctrl)
+
+		tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession)
+		tm.EXPECT().HasSession(ctx, testSession).Return(false, assert.AnError)
+
+		err := command.CloseWindows(ctx, tm, newTestRepository(t), testBranch)
+		require.ErrorIs(t, err, assert.AnError)
+	})
+
+	t.Run("Windows fails", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		ctrl := gomock.NewController(t)
+		tm := mocktmux.NewMockTmux(ctrl)
+
+		tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession)
+		tm.EXPECT().HasSession(ctx, testSession).Return(true, nil)
+		tm.EXPECT().Windows(ctx, testSession).Return(nil, assert.AnError)
+
+		err := command.CloseWindows(ctx, tm, newTestRepository(t), testBranch)
+		require.ErrorIs(t, err, assert.AnError)
+	})
+
+	t.Run("KillWindow fails", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		ctrl := gomock.NewController(t)
+		tm := mocktmux.NewMockTmux(ctrl)
+
+		tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession)
+		tm.EXPECT().HasSession(ctx, testSession).Return(true, nil)
+		tm.EXPECT().Windows(ctx, testSession).Return([]tmux.Window{{ID: "@1", Name: testBranch}}, nil)
+		tm.EXPECT().KillWindow(ctx, tmux.WindowID("@1")).Return(assert.AnError)
+
+		err := command.CloseWindows(ctx, tm, newTestRepository(t), testBranch)
+		require.ErrorIs(t, err, assert.AnError)
+	})
+}

@@ -30,6 +30,8 @@ type Git interface {
 	AddWorktree(ctx context.Context, gitDir string, worktree string, worktreeDir string, opt AddWorktreeOpt) error
 	// AddWorktreeNewBranch creates branch from opt.StartPoint and adds a worktree of it at worktreeDir.
 	AddWorktreeNewBranch(ctx context.Context, gitDir string, branch string, worktreeDir string, opt NewBranchOpt) error
+	// RemoveWorktree removes the worktree at worktreeDir, and the directory with it.
+	RemoveWorktree(ctx context.Context, gitDir string, worktreeDir string, opt RemoveWorktreeOpt) error
 }
 
 type InitOpt struct {
@@ -50,6 +52,11 @@ type NewBranchOpt struct {
 	StartPoint string
 	// Track sets StartPoint, which must then be a remote-tracking branch, as the upstream of the branch.
 	Track bool
+}
+
+type RemoveWorktreeOpt struct {
+	// Force removes the worktree even if it has uncommitted changes or untracked files.
+	Force bool
 }
 
 type ConfigKey string
