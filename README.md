@@ -66,6 +66,15 @@ Only the default branch is kept as a local branch, tracking `origin`. An empty r
 
 Creates a new bare repository with `origin` set and an orphan worktree for the branch named after `init.defaultBranch` (default `main`), and opens it in a tmux session. `<repository>` is as for `clone`.
 
+### `git wx migrate [-s <mode>] <dir>`
+
+Moves an existing non-bare repository, such as one cloned by ghq, to `<root>/<host>/<user>/<project>` as named by the URL of its `origin`, and opens it in a tmux session:
+
+- its `.git` directory becomes the bare repository `<project>.git`, with every branch and setting kept, and
+- its files become the worktree of the branch checked out, with their staged and unstaged changes and untracked files.
+
+`<dir>` is then removed. It may also be the project directory itself, when the repository is already under the root. It fails if the project directory exists, if `HEAD` is detached, or if the repository has linked worktrees or submodules. If it fails midway, everything is moved back.
+
 ### `git wx open [-s <mode>] <repository>`
 
 Opens a local repository in its tmux session, with a window for each worktree. It does not clone.
@@ -118,7 +127,7 @@ git config --global wx.user your-name
 
 ## Shell completion
 
-Completes subcommands and flags, repositories for `open`, worktrees for `remove` and `switch`, and branches without a worktree for `add` and `switch -c`, both as `git-wx` and as `git wx`:
+Completes subcommands and flags, repositories for `open`, directories for `migrate`, worktrees for `remove` and `switch`, and branches without a worktree for `add` and `switch -c`, both as `git-wx` and as `git wx`:
 
 ```sh
 # ~/.zshrc, after compinit (before it, only `git wx` is completed)

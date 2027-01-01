@@ -83,7 +83,8 @@ func (c *InitCommand) initRepo(ctx context.Context, repo *repositories.Repositor
 	}
 
 	err = c.git.AddWorktree(ctx, bareDir, branch, repo.WorktreeDir(branch), git.AddWorktreeOpt{
-		Orphan: true,
+		Orphan:     true,
+		NoCheckout: false,
 	})
 	if err != nil {
 		return "", err

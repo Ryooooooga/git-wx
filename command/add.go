@@ -85,7 +85,8 @@ func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Reposit
 	}
 	if exists {
 		return c.git.AddWorktree(ctx, bareDir, branch, worktreeDir, git.AddWorktreeOpt{
-			Orphan: false,
+			Orphan:     false,
+			NoCheckout: false,
 		})
 	}
 
@@ -107,7 +108,8 @@ func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Reposit
 	if !ok {
 		// The start point has no commit yet.
 		return c.git.AddWorktree(ctx, bareDir, branch, worktreeDir, git.AddWorktreeOpt{
-			Orphan: true,
+			Orphan:     true,
+			NoCheckout: false,
 		})
 	}
 

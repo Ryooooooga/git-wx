@@ -95,7 +95,7 @@ func TestRunAdd(t *testing.T) {
 
 		at.expectUntilBranchExists(ctx, "feature/foo", true)
 		at.git.EXPECT().
-			AddWorktree(ctx, at.bareDir, "feature/foo", worktreeDir, git.AddWorktreeOpt{Orphan: false}).
+			AddWorktree(ctx, at.bareDir, "feature/foo", worktreeDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).
 			Return(nil)
 
 		err := at.cmd.RunAdd(ctx, "feature/foo", command.SessionModeNone)
@@ -163,7 +163,7 @@ func TestRunAdd(t *testing.T) {
 			}, nil),
 			at.git.EXPECT().HeadCommit(ctx, filepath.Join(at.projectDir, "main")).Return("", false, nil),
 			at.git.EXPECT().
-				AddWorktree(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.AddWorktreeOpt{Orphan: true}).
+				AddWorktree(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.AddWorktreeOpt{Orphan: true, NoCheckout: false}).
 				Return(nil),
 		)
 
@@ -233,7 +233,7 @@ func TestRunAdd(t *testing.T) {
 			at.git.EXPECT().RemoteBranchExists(ctx, at.bareDir, "origin", "main").Return(false, nil),
 			at.git.EXPECT().BranchExists(ctx, at.bareDir, "main").Return(false, nil),
 			at.git.EXPECT().
-				AddWorktree(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.AddWorktreeOpt{Orphan: true}).
+				AddWorktree(ctx, at.bareDir, "new", filepath.Join(at.projectDir, "new"), git.AddWorktreeOpt{Orphan: true, NoCheckout: false}).
 				Return(nil),
 		)
 
@@ -249,7 +249,7 @@ func TestRunAdd(t *testing.T) {
 		gomock.InOrder(
 			at.git.EXPECT().Fetch(ctx, at.bareDir, "origin").Return(assert.AnError),
 			at.git.EXPECT().BranchExists(ctx, at.bareDir, "feature").Return(true, nil),
-			at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", filepath.Join(at.projectDir, "feature"), git.AddWorktreeOpt{Orphan: false}).Return(nil),
+			at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", filepath.Join(at.projectDir, "feature"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil),
 		)
 
 		err := at.cmd.RunAdd(ctx, "feature", command.SessionModeNone)
@@ -264,7 +264,7 @@ func TestRunAdd(t *testing.T) {
 		t.Chdir(at.projectDir)
 
 		at.expectUntilBranchExists(ctx, "feature", true)
-		at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", filepath.Join(at.projectDir, "feature"), git.AddWorktreeOpt{Orphan: false}).Return(nil)
+		at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", filepath.Join(at.projectDir, "feature"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil)
 
 		err := at.cmd.RunAdd(ctx, "feature", command.SessionModeNone)
 		require.NoError(t, err)
@@ -277,7 +277,7 @@ func TestRunAdd(t *testing.T) {
 		session := tmux.SessionName("github_com/user/project")
 
 		at.expectUntilBranchExists(ctx, "feature", true)
-		at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", worktreeDir, git.AddWorktreeOpt{Orphan: false}).Return(nil)
+		at.git.EXPECT().AddWorktree(ctx, at.bareDir, "feature", worktreeDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil)
 		gomock.InOrder(
 			at.tmux.EXPECT().SanitizeSessionName("github.com/user/project").Return(session),
 			at.tmux.EXPECT().HasSession(ctx, session).Return(true, nil),

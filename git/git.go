@@ -16,6 +16,8 @@ type Git interface {
 	SetLocalConfig(ctx context.Context, gitDir string, key ConfigKey, value string) error
 
 	AddRemote(ctx context.Context, gitDir string, name string, url string) error
+	// RemoteURL returns the URL of remote.
+	RemoteURL(ctx context.Context, gitDir string, remote string) (string, error)
 	Fetch(ctx context.Context, gitDir string, remote string) error
 
 	// HeadCommit returns the commit HEAD of the worktree at worktreeDir points to, or false if HEAD
@@ -23,6 +25,9 @@ type Git interface {
 	HeadCommit(ctx context.Context, worktreeDir string) (string, bool, error)
 	// HeadBranch returns the branch HEAD points to, which may not exist yet.
 	HeadBranch(ctx context.Context, gitDir string) (string, error)
+	// GitDir returns the absolute path of the git directory of the worktree at worktreeDir, which is
+	// under the git directory of the repository for a linked worktree.
+	GitDir(ctx context.Context, worktreeDir string) (string, error)
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
 	// RemoteBranches returns the remote-tracking branches of remote, without the remote name and
 	// its HEAD, such as main for origin/main.
@@ -55,6 +60,8 @@ type CloneOpt struct {
 
 type AddWorktreeOpt struct {
 	Orphan bool
+	// NoCheckout registers the worktree without checking out its files nor filling its index.
+	NoCheckout bool
 }
 
 type NewBranchOpt struct {
@@ -83,6 +90,7 @@ type RemoveWorktreeOpt struct {
 type ConfigKey string
 
 const (
+	ConfigKeyCoreBare          ConfigKey = "core.bare"
 	ConfigKeyInitDefaultBranch ConfigKey = "init.defaultBranch"
 )
 

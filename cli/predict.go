@@ -24,6 +24,7 @@ const (
 	predictorWorktree   = "worktree"
 	predictorBranch     = "branch"
 	predictorSwitch     = "switch"
+	predictorDir        = "dir"
 )
 
 // predictors returns the predictors the arguments name in their completion-predictor tags. A
@@ -38,6 +39,7 @@ func predictors(ctx context.Context, c Completer) map[string]complete.Predictor 
 		}),
 		predictorWorktree: complete.PredictFunc(worktrees),
 		predictorBranch:   complete.PredictFunc(branches),
+		predictorDir:      complete.PredictDirs("*"),
 		// switch --create takes a branch to add, and otherwise a worktree.
 		predictorSwitch: complete.PredictFunc(func(a complete.Args) []string {
 			if hasCreateFlag(a.Completed) {

@@ -93,7 +93,7 @@ func TestRunClone(t *testing.T) {
 			ct.git.EXPECT().BranchExists(ctx, bareDir, "develop").Return(true, nil),
 			ct.git.EXPECT().SetUpstream(ctx, bareDir, "develop", "origin/develop").Return(nil),
 			ct.git.EXPECT().
-				AddWorktree(ctx, bareDir, "develop", filepath.Join(projectDir, "develop"), git.AddWorktreeOpt{Orphan: false}).
+				AddWorktree(ctx, bareDir, "develop", filepath.Join(projectDir, "develop"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).
 				Return(nil),
 		)
 		gomock.InOrder(
@@ -123,7 +123,7 @@ func TestRunClone(t *testing.T) {
 			ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{}, nil),
 			ct.git.EXPECT().BranchExists(ctx, bareDir, "main").Return(false, nil),
 			ct.git.EXPECT().
-				AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: true}).
+				AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: true, NoCheckout: false}).
 				Return(nil),
 		)
 
@@ -146,7 +146,7 @@ func TestRunClone(t *testing.T) {
 		ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{"main"}, nil)
 		ct.git.EXPECT().BranchExists(ctx, bareDir, "main").Return(true, nil)
 		ct.git.EXPECT().SetUpstream(ctx, bareDir, "main", "origin/main").Return(nil)
-		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false}).Return(nil)
+		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil)
 
 		err := ct.cmd.RunClone(ctx, "project", true, command.SessionModeNone)
 		require.NoError(t, err)
@@ -165,7 +165,7 @@ func TestRunClone(t *testing.T) {
 		ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{"main"}, nil)
 		ct.git.EXPECT().BranchExists(ctx, bareDir, "main").Return(true, nil)
 		ct.git.EXPECT().SetUpstream(ctx, bareDir, "main", "origin/main").Return(nil)
-		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false}).Return(nil)
+		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil)
 
 		err := ct.cmd.RunClone(ctx, "git@example.com:user/project.git", true, command.SessionModeNone)
 		require.NoError(t, err)
@@ -185,7 +185,7 @@ func TestRunClone(t *testing.T) {
 		ct.git.EXPECT().LocalBranches(ctx, bareDir).Return([]string{"main"}, nil)
 		ct.git.EXPECT().BranchExists(ctx, bareDir, "main").Return(true, nil)
 		ct.git.EXPECT().SetUpstream(ctx, bareDir, "main", "origin/main").Return(nil)
-		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false}).Return(nil)
+		ct.git.EXPECT().AddWorktree(ctx, bareDir, "main", filepath.Join(projectDir, "main"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).Return(nil)
 		ct.tmux.EXPECT().SanitizeSessionName("github.com/user/project").Return(session)
 		ct.tmux.EXPECT().HasSession(ctx, session).Return(true, nil)
 		ct.tmux.EXPECT().AttachSession(ctx, session).Return(assert.AnError)
