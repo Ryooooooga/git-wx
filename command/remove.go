@@ -66,6 +66,11 @@ func (c *RemoveCommand) RunRemove(ctx context.Context, branchOpt opt.Opt[string]
 		}
 	}
 
+	// git and tmux fail in a current directory that is gone, so leave the worktree before removing it.
+	if err := leaveDir(cwd, worktreeDir, repo.ProjectDir); err != nil {
+		return err
+	}
+
 	bareDir := repo.BareDir()
 	if err := c.git.RemoveWorktree(ctx, bareDir, worktreeDir, git.RemoveWorktreeOpt{
 		Force: opt.Force,
@@ -122,6 +127,23 @@ func (c *RemoveCommand) currentWorktree(
 	}
 
 	return wt.Dir, worktreeName(repo, wt), nil
+}
+
+// leaveDir changes the current directory cwd to dest if cwd is dir or in it. cwd must have its
+// symlinks resolved.
+func leaveDir(cwd string, dir string, dest string) error {
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return fmt.Errorf("failed to resolve %s: %w", dir, err)
+	}
+	if cwd != resolved && !strings.HasPrefix(cwd, resolved+string(filepath.Separator)) {
+		return nil
+	}
+
+	if err := os.Chdir(dest); err != nil {
+		return fmt.Errorf("failed to change the current directory to %s: %w", dest, err)
+	}
+	return nil
 }
 
 // parentsUnder returns the ancestors of dir below root, deepest first.
