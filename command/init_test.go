@@ -303,7 +303,8 @@ func TestRunInitGitErrors(t *testing.T) {
 			err := it.cmd.RunInit(ctx, "user/project", false, command.SessionModeAttach)
 			require.ErrorIs(t, err, assert.AnError)
 			assert.NoDirExists(t, projectDir, "the project directory must be removed")
-			assert.DirExists(t, filepath.Dir(projectDir))
+			assert.NoDirExists(t, filepath.Join(it.rootDir, "github.com"), "the parents it created must be removed")
+			assert.DirExists(t, it.rootDir)
 		})
 	}
 }

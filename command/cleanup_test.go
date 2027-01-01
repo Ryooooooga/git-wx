@@ -100,4 +100,48 @@ func TestWithDirCleanup(t *testing.T) {
 		})
 		require.Error(t, err)
 	})
+
+	t.Run("removes the parents it created on failure", func(t *testing.T) {
+		t.Parallel()
+
+		root := t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(root, "github.com"), 0o755))
+		dir := filepath.Join(root, "github.com", "user", "project")
+
+		_, err := command.WithDirCleanup(dir, func() (int, error) {
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "sub"), 0o755))
+			return 0, assert.AnError
+		})
+		require.ErrorIs(t, err, assert.AnError)
+		assert.NoDirExists(t, filepath.Join(root, "github.com", "user"))
+		assert.DirExists(t, filepath.Join(root, "github.com"), "an existing parent must be kept")
+	})
+
+	t.Run("keeps the parents it created on success", func(t *testing.T) {
+		t.Parallel()
+
+		dir := filepath.Join(t.TempDir(), "github.com", "user", "project")
+
+		_, err := command.WithDirCleanup(dir, func() (int, error) {
+			return 0, os.Mkdir(dir, 0o755)
+		})
+		require.NoError(t, err)
+		assert.DirExists(t, dir)
+	})
+
+	t.Run("keeps the parents it created once they are not empty", func(t *testing.T) {
+		t.Parallel()
+
+		root := t.TempDir()
+		dir := filepath.Join(root, "project", "feature", "foo")
+
+		_, err := command.WithDirCleanup(dir, func() (int, error) {
+			// Something else is put in a created parent meanwhile.
+			require.NoError(t, os.WriteFile(filepath.Join(root, "project", "file"), nil, 0o600))
+			return 0, assert.AnError
+		})
+		require.ErrorIs(t, err, assert.AnError)
+		assert.NoDirExists(t, filepath.Join(root, "project", "feature"))
+		assert.FileExists(t, filepath.Join(root, "project", "file"))
+	})
 }
