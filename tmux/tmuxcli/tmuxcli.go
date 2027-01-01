@@ -54,6 +54,21 @@ func (t *Tmux) NewSession(ctx context.Context, session tmux.SessionName, window 
 	return err
 }
 
+func (t *Tmux) NewWindow(ctx context.Context, session tmux.SessionName, window string, dir string) (tmux.WindowID, error) {
+	// The trailing colon makes the target a session, so that the window gets the next free index.
+	out, err := t.output(ctx, "new-window", "-d", "-P", "-F", "#{window_id}", "-t", exactTarget(session)+":", "-n", window, "-c", dir)
+	if err != nil {
+		return "", err
+	}
+
+	return tmux.WindowID(strings.TrimSpace(out)), nil
+}
+
+func (t *Tmux) SelectWindow(ctx context.Context, window tmux.WindowID) error {
+	_, err := t.output(ctx, "select-window", "-t", string(window))
+	return err
+}
+
 func (t *Tmux) AttachSession(ctx context.Context, session tmux.SessionName) error {
 	if insideTmux() {
 		_, err := t.output(ctx, "switch-client", "-t", exactTarget(session))

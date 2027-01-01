@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Ryooooooga/git-wx/utils/opt"
@@ -104,4 +106,22 @@ func (r *Repository) RemoteURL(ssh bool) string {
 		return fmt.Sprintf("ssh://git@%s/%s/%s.git", r.Host, r.User, r.Project)
 	}
 	return fmt.Sprintf("https://%s/%s/%s", r.Host, r.User, r.Project)
+}
+
+// FromDir returns the repository whose project directory is dir or contains dir, such as one of its
+// worktrees. Both paths must be absolute and cleaned in the same way, such as with symlinks
+// resolved.
+func FromDir(rootDir string, dir string) (*Repository, error) {
+	rel, err := filepath.Rel(rootDir, dir)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not in %s: %w", dir, rootDir, err)
+	}
+
+	// Look for `<host>/<user>/<project>` under the root directory.
+	segments := strings.Split(filepath.ToSlash(rel), "/")
+	if len(segments) < 3 || slices.Contains(segments[:3], "..") || segments[0] == "." {
+		return nil, fmt.Errorf("%s is not in a repository under %s", dir, rootDir)
+	}
+
+	return newRepository(rootDir, segments[0], segments[1], segments[2], opt.None[string]()), nil
 }

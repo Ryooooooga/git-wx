@@ -57,3 +57,45 @@ func OpenSession(ctx context.Context, tm tmux.Tmux, repo *repositories.Repositor
 
 	return nil
 }
+
+// OpenWindow opens a window for the worktree of branch in the session of repo: it creates the
+// session with the window if the session does not exist, or adds the window to it otherwise.
+func OpenWindow(ctx context.Context, tm tmux.Tmux, repo *repositories.Repository, branch string, sessionMode SessionMode) error {
+	if sessionMode == SessionModeNone {
+		return nil
+	}
+
+	session := tm.SanitizeSessionName(repo.Name())
+	dir := repo.WorktreeDir(branch)
+
+	exists, err := tm.HasSession(ctx, session)
+	if err != nil {
+		return err
+	}
+
+	if !exists {
+		// The first window of a new session is its current window.
+		if err := tm.NewSession(ctx, session, branch, dir); err != nil {
+			return err
+		}
+	} else {
+		window, err := tm.NewWindow(ctx, session, branch, dir)
+		if err != nil {
+			return err
+		}
+
+		if sessionMode == SessionModeAttach {
+			if err := tm.SelectWindow(ctx, window); err != nil {
+				return err
+			}
+		}
+	}
+
+	if sessionMode == SessionModeAttach {
+		if err := tm.AttachSession(ctx, session); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

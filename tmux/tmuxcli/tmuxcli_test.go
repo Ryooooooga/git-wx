@@ -130,3 +130,51 @@ func TestHasSessionNotInstalled(t *testing.T) {
 	_, err := tmuxcli.New().HasSession(t.Context(), "project")
 	require.ErrorIs(t, err, exec.ErrNotFound)
 }
+
+func TestNewWindow(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "github_com/user/project", "main", t.TempDir()))
+	require.NoError(t, tm.NewSession(ctx, "github_com/user/project-2", "main", t.TempDir()))
+
+	window, err := tm.NewWindow(ctx, "github_com/user/project", "v1.2:x", t.TempDir())
+	require.NoError(t, err)
+	assert.Regexp(t, `^@\d+$`, string(window))
+
+	// The window is added to the exact session in the background. Indexes depend on the user's
+	// base-index, so only names and which one is active are compared.
+	assert.Equal(t,
+		"main:1\nv1.2:x:0",
+		tmuxOutput(t, "list-windows", "-t", "=github_com/user/project", "-F", "#{window_name}:#{window_active}"),
+	)
+	assert.Equal(t, "main", tmuxOutput(t, "list-windows", "-t", "=github_com/user/project-2", "-F", "#{window_name}"))
+	assert.Equal(t, "v1.2:x", tmuxOutput(t, "display-message", "-p", "-t", string(window), "#{window_name}"))
+}
+
+func TestNewWindowFailsOnMissingSession(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "project-2", "main", t.TempDir()))
+
+	_, err := tm.NewWindow(ctx, "project", "main", t.TempDir())
+	require.Error(t, err)
+}
+
+func TestSelectWindow(t *testing.T) {
+	setupTmux(t)
+
+	ctx := t.Context()
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(ctx, "project", "main", t.TempDir()))
+	window, err := tm.NewWindow(ctx, "project", "feature", t.TempDir())
+	require.NoError(t, err)
+
+	require.NoError(t, tm.SelectWindow(ctx, window))
+	assert.Equal(t, "feature", tmuxOutput(t, "display-message", "-p", "-t", "=project:", "#{window_name}"))
+
+	require.Error(t, tm.SelectWindow(ctx, "@999"))
+}

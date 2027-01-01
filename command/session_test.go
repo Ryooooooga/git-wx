@@ -1,6 +1,7 @@
 package command_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -189,4 +190,129 @@ func TestOpenSessionErrors(t *testing.T) {
 		err := command.OpenSession(ctx, mockTmux, newTestRepository(t), testBranch, command.SessionModeAttach)
 		require.ErrorIs(t, err, assert.AnError)
 	})
+}
+
+func TestOpenWindow(t *testing.T) {
+	t.Parallel()
+
+	const window tmux.WindowID = "@3"
+
+	tests := []struct {
+		name   string
+		mode   command.SessionMode
+		exists bool
+	}{
+		{name: "attach to a new session", mode: command.SessionModeAttach, exists: false},
+		{name: "attach to a new window in the existing session", mode: command.SessionModeAttach, exists: true},
+		{name: "detach with a new session", mode: command.SessionModeDetach, exists: false},
+		{name: "detach with a new window in the existing session", mode: command.SessionModeDetach, exists: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			ctrl := gomock.NewController(t)
+			tm := mocktmux.NewMockTmux(ctrl)
+			attach := tt.mode == command.SessionModeAttach
+
+			calls := []any{
+				tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession),
+				tm.EXPECT().HasSession(ctx, testSession).Return(tt.exists, nil),
+			}
+			if tt.exists {
+				calls = append(calls, tm.EXPECT().NewWindow(ctx, testSession, testBranch, testWorktreeDir).Return(window, nil))
+				if attach {
+					// The new window must be shown when attaching.
+					calls = append(calls, tm.EXPECT().SelectWindow(ctx, window).Return(nil))
+				}
+			} else {
+				calls = append(calls, tm.EXPECT().NewSession(ctx, testSession, testBranch, testWorktreeDir).Return(nil))
+			}
+			if attach {
+				calls = append(calls, tm.EXPECT().AttachSession(ctx, testSession).Return(nil))
+			}
+			gomock.InOrder(calls...)
+
+			err := command.OpenWindow(ctx, tm, newTestRepository(t), testBranch, tt.mode)
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestOpenWindowNone(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	ctrl := gomock.NewController(t)
+	tm := mocktmux.NewMockTmux(ctrl)
+
+	// No calls to tmux are expected.
+	err := command.OpenWindow(ctx, tm, newTestRepository(t), testBranch, command.SessionModeNone)
+	require.NoError(t, err)
+}
+
+func TestOpenWindowErrors(t *testing.T) {
+	t.Parallel()
+
+	const window tmux.WindowID = "@3"
+
+	tests := []struct {
+		name   string
+		expect func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder)
+	}{
+		{
+			name: "HasSession fails",
+			expect: func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder) {
+				tm.HasSession(ctx, testSession).Return(false, assert.AnError)
+			},
+		},
+		{
+			name: "NewSession fails",
+			expect: func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder) {
+				tm.HasSession(ctx, testSession).Return(false, nil)
+				tm.NewSession(ctx, testSession, testBranch, testWorktreeDir).Return(assert.AnError)
+			},
+		},
+		{
+			name: "NewWindow fails",
+			expect: func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder) {
+				tm.HasSession(ctx, testSession).Return(true, nil)
+				tm.NewWindow(ctx, testSession, testBranch, testWorktreeDir).Return(tmux.WindowID(""), assert.AnError)
+			},
+		},
+		{
+			name: "SelectWindow fails",
+			expect: func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder) {
+				tm.HasSession(ctx, testSession).Return(true, nil)
+				tm.NewWindow(ctx, testSession, testBranch, testWorktreeDir).Return(window, nil)
+				tm.SelectWindow(ctx, window).Return(assert.AnError)
+			},
+		},
+		{
+			name: "AttachSession fails",
+			expect: func(ctx context.Context, tm *mocktmux.MockTmuxMockRecorder) {
+				tm.HasSession(ctx, testSession).Return(false, nil)
+				tm.NewSession(ctx, testSession, testBranch, testWorktreeDir).Return(nil)
+				tm.AttachSession(ctx, testSession).Return(assert.AnError)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			ctrl := gomock.NewController(t)
+			tm := mocktmux.NewMockTmux(ctrl)
+
+			tm.EXPECT().SanitizeSessionName("github.com/user/project").Return(testSession)
+			tt.expect(ctx, tm.EXPECT())
+
+			err := command.OpenWindow(ctx, tm, newTestRepository(t), testBranch, command.SessionModeAttach)
+			require.ErrorIs(t, err, assert.AnError)
+		})
+	}
 }

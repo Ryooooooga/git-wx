@@ -389,3 +389,92 @@ func TestSetUpstream(t *testing.T) {
 
 	require.Error(t, g.SetUpstream(t.Context(), dir, "trunk", "origin/missing"))
 }
+
+func TestRemoteBranchExists(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	dir := cloneBare(t, home, src)
+	gitOutput(t, "--git-dir="+dir, "fetch", "--quiet", "origin")
+	g := gitcli.New()
+
+	for branch, want := range map[string]bool{"trunk": true, "missing": false} {
+		got, err := g.RemoteBranchExists(t.Context(), dir, git.RemoteOrigin, branch)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, branch)
+	}
+
+	got, err := g.RemoteBranchExists(t.Context(), dir, "upstream", "trunk")
+	require.NoError(t, err)
+	assert.False(t, got)
+
+	// A local branch is not a remote branch.
+	got, err = g.RemoteBranchExists(t.Context(), src, git.RemoteOrigin, "trunk")
+	require.NoError(t, err)
+	assert.False(t, got)
+}
+
+func TestAddWorktreeNewBranch(t *testing.T) {
+	t.Run("tracking a remote branch", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+		gitOutput(t, "--git-dir="+src, "branch", "feature/foo", "trunk")
+		dir := cloneBare(t, home, src)
+		gitOutput(t, "--git-dir="+dir, "branch", "--quiet", "--delete", "feature/foo")
+		gitOutput(t, "--git-dir="+dir, "fetch", "--quiet", "origin")
+		worktreeDir := filepath.Join(home, "dst", "feature", "foo")
+
+		err := gitcli.New().AddWorktreeNewBranch(t.Context(), dir, "feature/foo", worktreeDir, git.NewBranchOpt{
+			StartPoint: "origin/feature/foo",
+			Track:      true,
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, "feature/foo", gitOutput(t, "-C", worktreeDir, "branch", "--show-current"))
+		assert.Equal(t, "origin/feature/foo", gitOutput(t, "-C", worktreeDir, "rev-parse", "--abbrev-ref", "@{upstream}"))
+	})
+
+	t.Run("without tracking", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+		dir := cloneBare(t, home, src)
+		gitOutput(t, "--git-dir="+dir, "fetch", "--quiet", "origin")
+		worktreeDir := filepath.Join(home, "dst", "new")
+
+		err := gitcli.New().AddWorktreeNewBranch(t.Context(), dir, "new", worktreeDir, git.NewBranchOpt{
+			StartPoint: "origin/trunk",
+			Track:      false,
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, "new", gitOutput(t, "-C", worktreeDir, "branch", "--show-current"))
+		assert.Equal(t,
+			gitOutput(t, "--git-dir="+dir, "rev-parse", "origin/trunk"),
+			gitOutput(t, "-C", worktreeDir, "rev-parse", "HEAD"),
+		)
+		_, err = exec.CommandContext(t.Context(), "git", "-C", worktreeDir, "rev-parse", "--abbrev-ref", "@{upstream}").Output()
+		require.Error(t, err, "the branch must have no upstream")
+	})
+
+	t.Run("fails on an existing branch", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+		gitOutput(t, "--git-dir="+src, "branch", "feature", "trunk")
+
+		err := gitcli.New().AddWorktreeNewBranch(t.Context(), src, "feature", filepath.Join(home, "src", "feature"), git.NewBranchOpt{
+			StartPoint: "trunk",
+			Track:      false,
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("fails on a missing start point", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+
+		err := gitcli.New().AddWorktreeNewBranch(t.Context(), src, "new", filepath.Join(home, "src", "new"), git.NewBranchOpt{
+			StartPoint: "missing",
+			Track:      false,
+		})
+		require.Error(t, err)
+	})
+}

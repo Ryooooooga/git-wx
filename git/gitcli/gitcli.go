@@ -118,7 +118,15 @@ func (g *Git) LocalBranches(ctx context.Context, gitDir string) ([]string, error
 }
 
 func (g *Git) BranchExists(ctx context.Context, gitDir string, branch string) (bool, error) {
-	_, err := g.output(ctx, "--git-dir="+gitDir, "show-ref", "--verify", "--quiet", branchRefPrefix+branch)
+	return g.refExists(ctx, gitDir, branchRefPrefix+branch)
+}
+
+func (g *Git) RemoteBranchExists(ctx context.Context, gitDir string, remote string, branch string) (bool, error) {
+	return g.refExists(ctx, gitDir, "refs/remotes/"+remote+"/"+branch)
+}
+
+func (g *Git) refExists(ctx context.Context, gitDir string, ref string) (bool, error) {
+	_, err := g.output(ctx, "--git-dir="+gitDir, "show-ref", "--verify", "--quiet", ref)
 	if err != nil {
 		// show-ref exits with 1 when the ref does not exist.
 		if code, ok := execx.ExitCode(err); ok && code == 1 {
@@ -151,5 +159,15 @@ func (g *Git) AddWorktree(ctx context.Context, gitDir string, worktree string, w
 	}
 
 	_, err := g.output(ctx, args...)
+	return err
+}
+
+func (g *Git) AddWorktreeNewBranch(ctx context.Context, gitDir string, branch string, worktreeDir string, opt git.NewBranchOpt) error {
+	track := "--no-track"
+	if opt.Track {
+		track = "--track"
+	}
+
+	_, err := g.output(ctx, "--git-dir="+gitDir, "worktree", "add", "--quiet", track, "-b", branch, "--", worktreeDir, opt.StartPoint)
 	return err
 }

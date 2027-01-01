@@ -263,3 +263,56 @@ func TestRepositoryRemoteURL(t *testing.T) {
 		})
 	}
 }
+
+func TestFromDir(t *testing.T) {
+	t.Parallel()
+
+	want := &repositories.Repository{
+		ProjectDir: "/root/github.com/user/project",
+		Host:       "github.com",
+		User:       "user",
+		Project:    "project",
+		URL:        opt.None[string](),
+	}
+
+	tests := []struct {
+		name string
+		dir  string
+	}{
+		{name: "project directory", dir: "/root/github.com/user/project"},
+		{name: "bare directory", dir: "/root/github.com/user/project/project.git"},
+		{name: "worktree", dir: "/root/github.com/user/project/main"},
+		{name: "nested worktree", dir: "/root/github.com/user/project/feature/foo/src"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := repositories.FromDir(testRootDir, tt.dir)
+			require.NoError(t, err)
+			assert.Equal(t, want, got)
+		})
+	}
+}
+
+func TestFromDirErrors(t *testing.T) {
+	t.Parallel()
+
+	for _, dir := range []string{
+		"/root",
+		"/root/github.com",
+		"/root/github.com/user",
+		"/",
+		"/other/github.com/user/project",
+		"/rootx/github.com/user/project",
+	} {
+		t.Run(dir, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := repositories.FromDir(testRootDir, dir)
+			require.Error(t, err)
+			assert.Nil(t, got)
+		})
+	}
+}

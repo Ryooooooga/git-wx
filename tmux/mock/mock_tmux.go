@@ -84,6 +84,21 @@ func (mr *MockTmuxMockRecorder) NewSession(ctx, session, window, dir any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NewSession", reflect.TypeOf((*MockTmux)(nil).NewSession), ctx, session, window, dir)
 }
 
+// NewWindow mocks base method.
+func (m *MockTmux) NewWindow(ctx context.Context, session tmux.SessionName, window, dir string) (tmux.WindowID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "NewWindow", ctx, session, window, dir)
+	ret0, _ := ret[0].(tmux.WindowID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// NewWindow indicates an expected call of NewWindow.
+func (mr *MockTmuxMockRecorder) NewWindow(ctx, session, window, dir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NewWindow", reflect.TypeOf((*MockTmux)(nil).NewWindow), ctx, session, window, dir)
+}
+
 // SanitizeSessionName mocks base method.
 func (m *MockTmux) SanitizeSessionName(name string) tmux.SessionName {
 	m.ctrl.T.Helper()
@@ -96,4 +111,18 @@ func (m *MockTmux) SanitizeSessionName(name string) tmux.SessionName {
 func (mr *MockTmuxMockRecorder) SanitizeSessionName(name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SanitizeSessionName", reflect.TypeOf((*MockTmux)(nil).SanitizeSessionName), name)
+}
+
+// SelectWindow mocks base method.
+func (m *MockTmux) SelectWindow(ctx context.Context, window tmux.WindowID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SelectWindow", ctx, window)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SelectWindow indicates an expected call of SelectWindow.
+func (mr *MockTmuxMockRecorder) SelectWindow(ctx, window any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SelectWindow", reflect.TypeOf((*MockTmux)(nil).SelectWindow), ctx, window)
 }

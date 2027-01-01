@@ -69,6 +69,20 @@ func (mr *MockGitMockRecorder) AddWorktree(ctx, gitDir, worktree, worktreeDir, o
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddWorktree", reflect.TypeOf((*MockGit)(nil).AddWorktree), ctx, gitDir, worktree, worktreeDir, opt)
 }
 
+// AddWorktreeNewBranch mocks base method.
+func (m *MockGit) AddWorktreeNewBranch(ctx context.Context, gitDir, branch, worktreeDir string, opt git.NewBranchOpt) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddWorktreeNewBranch", ctx, gitDir, branch, worktreeDir, opt)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddWorktreeNewBranch indicates an expected call of AddWorktreeNewBranch.
+func (mr *MockGitMockRecorder) AddWorktreeNewBranch(ctx, gitDir, branch, worktreeDir, opt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddWorktreeNewBranch", reflect.TypeOf((*MockGit)(nil).AddWorktreeNewBranch), ctx, gitDir, branch, worktreeDir, opt)
+}
+
 // BranchExists mocks base method.
 func (m *MockGit) BranchExists(ctx context.Context, gitDir, branch string) (bool, error) {
 	m.ctrl.T.Helper()
@@ -183,6 +197,21 @@ func (m *MockGit) LocalBranches(ctx context.Context, gitDir string) ([]string, e
 func (mr *MockGitMockRecorder) LocalBranches(ctx, gitDir any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalBranches", reflect.TypeOf((*MockGit)(nil).LocalBranches), ctx, gitDir)
+}
+
+// RemoteBranchExists mocks base method.
+func (m *MockGit) RemoteBranchExists(ctx context.Context, gitDir, remote, branch string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoteBranchExists", ctx, gitDir, remote, branch)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RemoteBranchExists indicates an expected call of RemoteBranchExists.
+func (mr *MockGitMockRecorder) RemoteBranchExists(ctx, gitDir, remote, branch any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoteBranchExists", reflect.TypeOf((*MockGit)(nil).RemoteBranchExists), ctx, gitDir, remote, branch)
 }
 
 // SetLocalConfig mocks base method.

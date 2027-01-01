@@ -22,11 +22,14 @@ type Git interface {
 	HeadBranch(ctx context.Context, gitDir string) (string, error)
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
 	BranchExists(ctx context.Context, gitDir string, branch string) (bool, error)
+	RemoteBranchExists(ctx context.Context, gitDir string, remote string, branch string) (bool, error)
 	DeleteBranch(ctx context.Context, gitDir string, branch string) error
 	// SetUpstream sets upstream, such as origin/main, as the upstream of branch.
 	SetUpstream(ctx context.Context, gitDir string, branch string, upstream string) error
 
 	AddWorktree(ctx context.Context, gitDir string, worktree string, worktreeDir string, opt AddWorktreeOpt) error
+	// AddWorktreeNewBranch creates branch from opt.StartPoint and adds a worktree of it at worktreeDir.
+	AddWorktreeNewBranch(ctx context.Context, gitDir string, branch string, worktreeDir string, opt NewBranchOpt) error
 }
 
 type InitOpt struct {
@@ -40,6 +43,13 @@ type CloneOpt struct {
 
 type AddWorktreeOpt struct {
 	Orphan bool
+}
+
+type NewBranchOpt struct {
+	// StartPoint is the commit the branch starts at, such as origin/main.
+	StartPoint string
+	// Track sets StartPoint, which must then be a remote-tracking branch, as the upstream of the branch.
+	Track bool
 }
 
 type ConfigKey string
