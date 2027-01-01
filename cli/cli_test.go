@@ -57,6 +57,11 @@ func TestRun(t *testing.T) {
 		fullPath bool
 	}
 
+	type migrateCall struct {
+		dir     string
+		session command.SessionMode
+	}
+
 	tests := []struct {
 		name     string
 		args     []string
@@ -67,6 +72,7 @@ func TestRun(t *testing.T) {
 		remove   *removeCall
 		switchTo *switchCall
 		list     *listCall
+		migrate  *migrateCall
 	}{
 		{
 			name:     "init with defaults",
@@ -78,6 +84,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "init with long flags",
@@ -89,6 +96,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "init with short flags",
@@ -100,6 +108,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "clone with defaults",
@@ -111,6 +120,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "clone with flags",
@@ -122,6 +132,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "open with defaults",
@@ -133,6 +144,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "open with a long flag",
@@ -144,6 +156,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "open with a short flag",
@@ -155,6 +168,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "add with defaults",
@@ -166,6 +180,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "add with a long flag",
@@ -177,6 +192,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "add with a short flag",
@@ -188,6 +204,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "remove with defaults",
@@ -199,6 +216,7 @@ func TestRun(t *testing.T) {
 			remove:   &removeCall{branch: "feature/foo", opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "remove with a long flag",
@@ -210,6 +228,7 @@ func TestRun(t *testing.T) {
 			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "rm with a short flag",
@@ -221,6 +240,7 @@ func TestRun(t *testing.T) {
 			remove:   &removeCall{branch: "v1.2", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "remove with --delete-branch",
@@ -232,6 +252,7 @@ func TestRun(t *testing.T) {
 			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "rm with combined short flags",
@@ -243,6 +264,7 @@ func TestRun(t *testing.T) {
 			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
 			switchTo: nil,
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "list with defaults",
@@ -254,6 +276,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     &listCall{fullPath: false},
+			migrate:  nil,
 		},
 		{
 			name:     "list with a long flag",
@@ -265,6 +288,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     &listCall{fullPath: true},
+			migrate:  nil,
 		},
 		{
 			name:     "list with a short flag",
@@ -276,6 +300,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     &listCall{fullPath: true},
+			migrate:  nil,
 		},
 		{
 			name:     "switch with defaults",
@@ -287,6 +312,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: &switchCall{branch: "feature/foo", create: false, session: command.SessionModeAttach},
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "switch with long flags",
@@ -298,6 +324,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: &switchCall{branch: "feature", create: true, session: command.SessionModeDetach},
 			list:     nil,
+			migrate:  nil,
 		},
 		{
 			name:     "switch with short flags",
@@ -309,6 +336,31 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: &switchCall{branch: "v1.2", create: true, session: command.SessionModeDetach},
 			list:     nil,
+			migrate:  nil,
+		},
+		{
+			name:     "migrate with defaults",
+			args:     []string{"migrate", "../repo"},
+			init:     nil,
+			clone:    nil,
+			open:     nil,
+			add:      nil,
+			remove:   nil,
+			switchTo: nil,
+			list:     nil,
+			migrate:  &migrateCall{dir: "../repo", session: command.SessionModeAttach},
+		},
+		{
+			name:     "migrate with a session mode",
+			args:     []string{"migrate", "-s", "none", "repo"},
+			init:     nil,
+			clone:    nil,
+			open:     nil,
+			add:      nil,
+			remove:   nil,
+			switchTo: nil,
+			list:     nil,
+			migrate:  &migrateCall{dir: "repo", session: command.SessionModeNone},
 		},
 	}
 
@@ -356,6 +408,11 @@ func TestRun(t *testing.T) {
 			if c := tt.list; c != nil {
 				runner.EXPECT().
 					RunList(ctx, c.fullPath).
+					Return(nil)
+			}
+			if c := tt.migrate; c != nil {
+				runner.EXPECT().
+					RunMigrate(ctx, c.dir, c.session).
 					Return(nil)
 			}
 

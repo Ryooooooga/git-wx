@@ -69,7 +69,7 @@ func (it *initTest) expectGit(ctx context.Context, projectDir string, branch str
 			SetLocalConfig(ctx, bareDir, git.ConfigKey("remote.origin.fetch"), "+refs/heads/*:refs/remotes/origin/*").
 			Return(nil),
 		it.git.EXPECT().
-			AddWorktree(ctx, bareDir, branch, filepath.Join(projectDir, branch), git.AddWorktreeOpt{Orphan: true}).
+			AddWorktree(ctx, bareDir, branch, filepath.Join(projectDir, branch), git.AddWorktreeOpt{Orphan: true, NoCheckout: false}).
 			Return(nil),
 	)
 }

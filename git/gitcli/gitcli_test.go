@@ -63,7 +63,7 @@ func initBareWithCommit(t *testing.T, home string) string {
 	worktreeDir := filepath.Join(home, "src", branch)
 
 	require.NoError(t, g.Init(ctx, bareDir, git.InitOpt{DefaultBranch: opt.Some(branch), Bare: true}))
-	require.NoError(t, g.AddWorktree(ctx, bareDir, branch, worktreeDir, git.AddWorktreeOpt{Orphan: true}))
+	require.NoError(t, g.AddWorktree(ctx, bareDir, branch, worktreeDir, git.AddWorktreeOpt{Orphan: true, NoCheckout: false}))
 	gitOutput(t, "-C", worktreeDir, "commit", "--allow-empty", "-m", "initial")
 
 	return bareDir
@@ -225,6 +225,36 @@ func TestAddRemote(t *testing.T) {
 	assert.Contains(t, execErr.Stderr, "already exists")
 }
 
+func TestRemoteURL(t *testing.T) {
+	home := setupGit(t)
+	dir := filepath.Join(home, "project.git")
+	g := gitcli.New()
+	require.NoError(t, g.Init(t.Context(), dir, git.InitOpt{DefaultBranch: opt.None[string](), Bare: true}))
+
+	_, err := g.RemoteURL(t.Context(), dir, git.RemoteOrigin)
+	require.Error(t, err)
+
+	gitOutput(t, "--git-dir="+dir, "remote", "add", "origin", "git@github.com:user/project.git")
+	url, err := g.RemoteURL(t.Context(), dir, git.RemoteOrigin)
+	require.NoError(t, err)
+	assert.Equal(t, "git@github.com:user/project.git", url)
+}
+
+func TestGitDir(t *testing.T) {
+	home := setupGit(t)
+	bareDir := initBareWithCommit(t, home)
+	g := gitcli.New()
+
+	dir, err := g.GitDir(t.Context(), filepath.Join(home, "src", "trunk"))
+	require.NoError(t, err)
+	want, err := filepath.EvalSymlinks(filepath.Join(bareDir, "worktrees", "trunk"))
+	require.NoError(t, err)
+	assert.Equal(t, want, dir)
+
+	_, err = g.GitDir(t.Context(), filepath.Join(home, "missing"))
+	require.Error(t, err)
+}
+
 func TestAddWorktree(t *testing.T) {
 	t.Run("orphan", func(t *testing.T) {
 		home := setupGit(t)
@@ -233,7 +263,7 @@ func TestAddWorktree(t *testing.T) {
 		g := gitcli.New()
 		require.NoError(t, g.Init(t.Context(), bareDir, git.InitOpt{DefaultBranch: opt.Some("trunk"), Bare: true}))
 
-		err := g.AddWorktree(t.Context(), bareDir, "trunk", worktreeDir, git.AddWorktreeOpt{Orphan: true})
+		err := g.AddWorktree(t.Context(), bareDir, "trunk", worktreeDir, git.AddWorktreeOpt{Orphan: true, NoCheckout: false})
 		require.NoError(t, err)
 
 		assert.Equal(t, "refs/heads/trunk", gitOutput(t, "-C", worktreeDir, "symbolic-ref", "HEAD"))
@@ -246,17 +276,34 @@ func TestAddWorktree(t *testing.T) {
 		gitOutput(t, "--git-dir="+bareDir, "branch", "feature/foo", "trunk")
 		worktreeDir := filepath.Join(home, "src", "feature", "foo")
 
-		err := gitcli.New().AddWorktree(t.Context(), bareDir, "feature/foo", worktreeDir, git.AddWorktreeOpt{Orphan: false})
+		err := gitcli.New().AddWorktree(t.Context(), bareDir, "feature/foo", worktreeDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: false})
 		require.NoError(t, err)
 
 		assert.Equal(t, "feature/foo", gitOutput(t, "-C", worktreeDir, "branch", "--show-current"))
+	})
+
+	t.Run("existing branch without checkout", func(t *testing.T) {
+		home := setupGit(t)
+		bareDir := initBareWithCommit(t, home)
+		worktreeDir := filepath.Join(home, "src", "other")
+		gitOutput(t, "-C", filepath.Join(home, "src", "trunk"), "commit", "--allow-empty", "-m", "second")
+		gitOutput(t, "-C", filepath.Join(home, "src", "trunk"), "switch", "--quiet", "--detach")
+
+		err := gitcli.New().AddWorktree(t.Context(), bareDir, "trunk", worktreeDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: true})
+		require.NoError(t, err)
+
+		assert.Equal(t, "trunk", gitOutput(t, "-C", worktreeDir, "branch", "--show-current"))
+		entries, err := os.ReadDir(worktreeDir)
+		require.NoError(t, err)
+		require.Len(t, entries, 1)
+		assert.Equal(t, ".git", entries[0].Name())
 	})
 
 	t.Run("fails on a missing branch", func(t *testing.T) {
 		home := setupGit(t)
 		bareDir := initBareWithCommit(t, home)
 
-		err := gitcli.New().AddWorktree(t.Context(), bareDir, "missing", filepath.Join(home, "src", "missing"), git.AddWorktreeOpt{Orphan: false})
+		err := gitcli.New().AddWorktree(t.Context(), bareDir, "missing", filepath.Join(home, "src", "missing"), git.AddWorktreeOpt{Orphan: false, NoCheckout: false})
 		require.Error(t, err)
 	})
 }
@@ -599,7 +646,7 @@ func TestHeadCommit(t *testing.T) {
 		worktreeDir := filepath.Join(home, "project", "main")
 		g := gitcli.New()
 		require.NoError(t, g.Init(t.Context(), bareDir, git.InitOpt{DefaultBranch: opt.Some("main"), Bare: true}))
-		require.NoError(t, g.AddWorktree(t.Context(), bareDir, "main", worktreeDir, git.AddWorktreeOpt{Orphan: true}))
+		require.NoError(t, g.AddWorktree(t.Context(), bareDir, "main", worktreeDir, git.AddWorktreeOpt{Orphan: true, NoCheckout: false}))
 
 		got, ok, err := g.HeadCommit(t.Context(), worktreeDir)
 		require.NoError(t, err)

@@ -97,6 +97,20 @@ func (mr *MockCommandRunnerMockRecorder) RunList(ctx, fullPath any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunList", reflect.TypeOf((*MockCommandRunner)(nil).RunList), ctx, fullPath)
 }
 
+// RunMigrate mocks base method.
+func (m *MockCommandRunner) RunMigrate(ctx context.Context, dir string, session command.SessionMode) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunMigrate", ctx, dir, session)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunMigrate indicates an expected call of RunMigrate.
+func (mr *MockCommandRunnerMockRecorder) RunMigrate(ctx, dir, session any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunMigrate", reflect.TypeOf((*MockCommandRunner)(nil).RunMigrate), ctx, dir, session)
+}
+
 // RunOpen mocks base method.
 func (m *MockCommandRunner) RunOpen(ctx context.Context, repository string, session command.SessionMode) error {
 	m.ctrl.T.Helper()

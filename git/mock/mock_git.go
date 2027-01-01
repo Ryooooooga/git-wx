@@ -140,6 +140,21 @@ func (mr *MockGitMockRecorder) Fetch(ctx, gitDir, remote any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Fetch", reflect.TypeOf((*MockGit)(nil).Fetch), ctx, gitDir, remote)
 }
 
+// GitDir mocks base method.
+func (m *MockGit) GitDir(ctx context.Context, worktreeDir string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GitDir", ctx, worktreeDir)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GitDir indicates an expected call of GitDir.
+func (mr *MockGitMockRecorder) GitDir(ctx, worktreeDir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitDir", reflect.TypeOf((*MockGit)(nil).GitDir), ctx, worktreeDir)
+}
+
 // GlobalConfig mocks base method.
 func (m *MockGit) GlobalConfig(ctx context.Context, key git.ConfigKey, typ git.ConfigType) (string, error) {
 	m.ctrl.T.Helper()
@@ -243,6 +258,21 @@ func (m *MockGit) RemoteBranches(ctx context.Context, gitDir, remote string) ([]
 func (mr *MockGitMockRecorder) RemoteBranches(ctx, gitDir, remote any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoteBranches", reflect.TypeOf((*MockGit)(nil).RemoteBranches), ctx, gitDir, remote)
+}
+
+// RemoteURL mocks base method.
+func (m *MockGit) RemoteURL(ctx context.Context, gitDir, remote string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoteURL", ctx, gitDir, remote)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RemoteURL indicates an expected call of RemoteURL.
+func (mr *MockGitMockRecorder) RemoteURL(ctx, gitDir, remote any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoteURL", reflect.TypeOf((*MockGit)(nil).RemoteURL), ctx, gitDir, remote)
 }
 
 // RemoveWorktree mocks base method.
