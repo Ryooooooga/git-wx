@@ -83,6 +83,20 @@ func (mr *MockCommandRunnerMockRecorder) RunInit(ctx, repository, ssh, session a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunInit", reflect.TypeOf((*MockCommandRunner)(nil).RunInit), ctx, repository, ssh, session)
 }
 
+// RunList mocks base method.
+func (m *MockCommandRunner) RunList(ctx context.Context, fullPath bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunList", ctx, fullPath)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunList indicates an expected call of RunList.
+func (mr *MockCommandRunnerMockRecorder) RunList(ctx, fullPath any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunList", reflect.TypeOf((*MockCommandRunner)(nil).RunList), ctx, fullPath)
+}
+
 // RunOpen mocks base method.
 func (m *MockCommandRunner) RunOpen(ctx context.Context, repository string, session command.SessionMode) error {
 	m.ctrl.T.Helper()

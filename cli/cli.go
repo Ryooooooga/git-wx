@@ -16,6 +16,7 @@ type CommandRunner interface {
 	RunOpen(ctx context.Context, repository string, session command.SessionMode) error
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
 	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
+	RunList(ctx context.Context, fullPath bool) error
 }
 
 const name string = "git-wx"
@@ -28,6 +29,7 @@ type CLI struct {
 	Open       openCmd                   `cmd:"" help:"Open a repository in its tmux session with a window for each worktree"`
 	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
 	Remove     removeCmd                 `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
+	List       listCmd                   `cmd:"" help:"List the repositories"`
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
 }
 
@@ -96,6 +98,14 @@ func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
 		Force:        c.Force,
 		DeleteBranch: c.DeleteBranch,
 	})
+}
+
+type listCmd struct {
+	FullPath bool `short:"p" help:"Print the absolute paths instead of <host>/<user>/<project>"`
+}
+
+func (c *listCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	return cmd.RunList(ctx, c.FullPath)
 }
 
 // repositoryArgs are the arguments shared by the commands that create a repository.

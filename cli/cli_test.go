@@ -47,6 +47,10 @@ func TestRun(t *testing.T) {
 		opt    command.RemoveOpt
 	}
 
+	type listCall struct {
+		fullPath bool
+	}
+
 	tests := []struct {
 		name   string
 		args   []string
@@ -55,6 +59,7 @@ func TestRun(t *testing.T) {
 		open   *openCall
 		add    *addCall
 		remove *removeCall
+		list   *listCall
 	}{
 		{
 			name:   "init with defaults",
@@ -64,6 +69,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "init with long flags",
@@ -73,6 +79,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "init with short flags",
@@ -82,6 +89,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "clone with defaults",
@@ -91,6 +99,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "clone with flags",
@@ -100,6 +109,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "open with defaults",
@@ -109,6 +119,7 @@ func TestRun(t *testing.T) {
 			open:   &openCall{repository: "user/project", session: command.SessionModeAttach},
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "open with a long flag",
@@ -118,6 +129,7 @@ func TestRun(t *testing.T) {
 			open:   &openCall{repository: "project", session: command.SessionModeDetach},
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "open with a short flag",
@@ -127,6 +139,7 @@ func TestRun(t *testing.T) {
 			open:   &openCall{repository: "https://github.com/user/project", session: command.SessionModeNone},
 			add:    nil,
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "add with defaults",
@@ -136,6 +149,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    &addCall{branch: "feature/foo", session: command.SessionModeAttach},
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "add with a long flag",
@@ -145,6 +159,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    &addCall{branch: "feature", session: command.SessionModeDetach},
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "add with a short flag",
@@ -154,6 +169,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    &addCall{branch: "v1.2", session: command.SessionModeNone},
 			remove: nil,
+			list:   nil,
 		},
 		{
 			name:   "remove with defaults",
@@ -163,6 +179,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature/foo", opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
+			list:   nil,
 		},
 		{
 			name:   "remove with a long flag",
@@ -172,6 +189,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
+			list:   nil,
 		},
 		{
 			name:   "rm with a short flag",
@@ -181,6 +199,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "v1.2", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
+			list:   nil,
 		},
 		{
 			name:   "remove with --delete-branch",
@@ -190,6 +209,7 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
+			list:   nil,
 		},
 		{
 			name:   "rm with combined short flags",
@@ -199,6 +219,37 @@ func TestRun(t *testing.T) {
 			open:   nil,
 			add:    nil,
 			remove: &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
+			list:   nil,
+		},
+		{
+			name:   "list with defaults",
+			args:   []string{"list"},
+			init:   nil,
+			clone:  nil,
+			open:   nil,
+			add:    nil,
+			remove: nil,
+			list:   &listCall{fullPath: false},
+		},
+		{
+			name:   "list with a long flag",
+			args:   []string{"list", "--full-path"},
+			init:   nil,
+			clone:  nil,
+			open:   nil,
+			add:    nil,
+			remove: nil,
+			list:   &listCall{fullPath: true},
+		},
+		{
+			name:   "list with a short flag",
+			args:   []string{"list", "-p"},
+			init:   nil,
+			clone:  nil,
+			open:   nil,
+			add:    nil,
+			remove: nil,
+			list:   &listCall{fullPath: true},
 		},
 	}
 
@@ -235,6 +286,12 @@ func TestRun(t *testing.T) {
 			if c := tt.remove; c != nil {
 				runner.EXPECT().
 					RunRemove(ctx, c.branch, c.opt).
+					Return(nil)
+			}
+
+			if c := tt.list; c != nil {
+				runner.EXPECT().
+					RunList(ctx, c.fullPath).
 					Return(nil)
 			}
 
