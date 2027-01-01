@@ -87,16 +87,13 @@ func TestNewSession(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, got)
 
-	wantDir, err := os.Readlink(dir)
-	if err != nil {
-		wantDir = dir
-	}
 	assert.Equal(t,
 		"github_com/user/project:main",
 		tmuxOutput(t, "list-windows", "-a", "-F", "#{session_name}:#{window_name}"),
 	)
-	gotDir := tmuxOutput(t, "display-message", "-p", "-t", "=github_com/user/project:", "#{pane_current_path}")
-	assert.True(t, strings.HasSuffix(gotDir, wantDir), "pane dir %s must be %s", gotDir, wantDir)
+	// pane_current_path is of the process in the pane, which may not have changed its directory
+	// yet: pane_start_path is the directory the pane was started in, as given.
+	assert.Equal(t, dir, tmuxOutput(t, "display-message", "-p", "-t", "=github_com/user/project:", "#{pane_start_path}"))
 }
 
 func TestHasSessionMatchesExactName(t *testing.T) {
