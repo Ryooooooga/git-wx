@@ -10,6 +10,7 @@ import (
 	"github.com/Ryooooooga/git-wx/cli"
 	mockcli "github.com/Ryooooooga/git-wx/cli/mock"
 	"github.com/Ryooooooga/git-wx/command"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 const (
@@ -43,7 +44,7 @@ func TestRun(t *testing.T) {
 	}
 
 	type removeCall struct {
-		branch string
+		branch opt.Opt[string]
 		opt    command.RemoveOpt
 	}
 
@@ -213,7 +214,7 @@ func TestRun(t *testing.T) {
 			clone:    nil,
 			open:     nil,
 			add:      nil,
-			remove:   &removeCall{branch: "feature/foo", opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
+			remove:   &removeCall{branch: opt.Some("feature/foo"), opt: command.RemoveOpt{Force: false, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
 			migrate:  nil,
@@ -225,7 +226,7 @@ func TestRun(t *testing.T) {
 			clone:    nil,
 			open:     nil,
 			add:      nil,
-			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
+			remove:   &removeCall{branch: opt.Some("feature"), opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
 			migrate:  nil,
@@ -237,7 +238,7 @@ func TestRun(t *testing.T) {
 			clone:    nil,
 			open:     nil,
 			add:      nil,
-			remove:   &removeCall{branch: "v1.2", opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
+			remove:   &removeCall{branch: opt.Some("v1.2"), opt: command.RemoveOpt{Force: true, DeleteBranch: false}},
 			switchTo: nil,
 			list:     nil,
 			migrate:  nil,
@@ -249,7 +250,7 @@ func TestRun(t *testing.T) {
 			clone:    nil,
 			open:     nil,
 			add:      nil,
-			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
+			remove:   &removeCall{branch: opt.Some("feature"), opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
 			switchTo: nil,
 			list:     nil,
 			migrate:  nil,
@@ -261,7 +262,19 @@ func TestRun(t *testing.T) {
 			clone:    nil,
 			open:     nil,
 			add:      nil,
-			remove:   &removeCall{branch: "feature", opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
+			remove:   &removeCall{branch: opt.Some("feature"), opt: command.RemoveOpt{Force: true, DeleteBranch: true}},
+			switchTo: nil,
+			list:     nil,
+			migrate:  nil,
+		},
+		{
+			name:     "remove without a branch",
+			args:     []string{"remove", "-d"},
+			init:     nil,
+			clone:    nil,
+			open:     nil,
+			add:      nil,
+			remove:   &removeCall{branch: opt.None[string](), opt: command.RemoveOpt{Force: false, DeleteBranch: true}},
 			switchTo: nil,
 			list:     nil,
 			migrate:  nil,

@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	command "github.com/Ryooooooga/git-wx/command"
+	opt "github.com/Ryooooooga/git-wx/utils/opt"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -126,17 +127,17 @@ func (mr *MockCommandRunnerMockRecorder) RunOpen(ctx, repository, session any) *
 }
 
 // RunRemove mocks base method.
-func (m *MockCommandRunner) RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error {
+func (m *MockCommandRunner) RunRemove(ctx context.Context, branch opt.Opt[string], arg2 command.RemoveOpt) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RunRemove", ctx, branch, opt)
+	ret := m.ctrl.Call(m, "RunRemove", ctx, branch, arg2)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RunRemove indicates an expected call of RunRemove.
-func (mr *MockCommandRunnerMockRecorder) RunRemove(ctx, branch, opt any) *gomock.Call {
+func (mr *MockCommandRunnerMockRecorder) RunRemove(ctx, branch, arg2 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunRemove", reflect.TypeOf((*MockCommandRunner)(nil).RunRemove), ctx, branch, opt)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunRemove", reflect.TypeOf((*MockCommandRunner)(nil).RunRemove), ctx, branch, arg2)
 }
 
 // RunSwitch mocks base method.
