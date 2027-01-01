@@ -18,6 +18,7 @@ type CommandRunner interface {
 	RunRemove(ctx context.Context, branch string, opt command.RemoveOpt) error
 	RunList(ctx context.Context, fullPath bool) error
 	RunSwitch(ctx context.Context, branch string, create bool, session command.SessionMode) error
+	RunMigrate(ctx context.Context, dir string, session command.SessionMode) error
 }
 
 const name string = "git-wx"
@@ -31,6 +32,7 @@ type CLI struct {
 	Add        addCmd        `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
 	Remove     removeCmd     `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
 	Switch     switchCmd     `cmd:"" help:"Switch to the tmux window of a worktree of the repository of the current directory"`
+	Migrate    migrateCmd    `cmd:"" help:"Move a non-bare repository to the root as a bare repository and a worktree for its branch"`
 	List       listCmd       `cmd:"" help:"List the repositories"`
 	Completion completionCmd `cmd:"" help:"Print shell code that registers the completion of git-wx and git wx"`
 }
@@ -115,6 +117,20 @@ func (c *switchCmd) Run(ctx context.Context, cmd CommandRunner) error {
 	}
 
 	return cmd.RunSwitch(ctx, c.Branch, c.Create, session)
+}
+
+type migrateCmd struct {
+	Dir     string `arg:"" completion-predictor:"dir" help:"The top directory of a non-bare repository, to move to the project directory that the URL of its origin names"`
+	Session string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it if needed and attach to it (attach), create it if needed without attaching (detach), or do not create one (none)"`
+}
+
+func (c *migrateCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	session, err := command.ParseSessionMode(c.Session)
+	if err != nil {
+		return err
+	}
+
+	return cmd.RunMigrate(ctx, c.Dir, session)
 }
 
 type listCmd struct {

@@ -87,6 +87,15 @@ func (g *Git) AddRemote(ctx context.Context, gitDir string, name string, url str
 	return err
 }
 
+func (g *Git) RemoteURL(ctx context.Context, gitDir string, remote string) (string, error) {
+	out, err := g.output(ctx, "--git-dir="+gitDir, "remote", "get-url", "--", remote)
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(out), nil
+}
+
 func (g *Git) Fetch(ctx context.Context, gitDir string, remote string) error {
 	_, err := g.output(ctx, "--git-dir="+gitDir, "fetch", "--quiet", remote)
 	return err
@@ -94,6 +103,15 @@ func (g *Git) Fetch(ctx context.Context, gitDir string, remote string) error {
 
 func (g *Git) HeadBranch(ctx context.Context, gitDir string) (string, error) {
 	out, err := g.output(ctx, "--git-dir="+gitDir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(out), nil
+}
+
+func (g *Git) GitDir(ctx context.Context, worktreeDir string) (string, error) {
+	out, err := g.output(ctx, "-C", worktreeDir, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return "", err
 	}
@@ -184,9 +202,12 @@ func (g *Git) SetUpstream(ctx context.Context, gitDir string, branch string, ups
 }
 
 // AddWorktree adds a worktree of branch worktree at worktreeDir. With opt.Orphan, the branch is
-// created as a new unborn branch.
+// created as a new unborn branch. With opt.NoCheckout, the files are not checked out.
 func (g *Git) AddWorktree(ctx context.Context, gitDir string, worktree string, worktreeDir string, opt git.AddWorktreeOpt) error {
 	args := []string{"--git-dir=" + gitDir, "worktree", "add", "--quiet"}
+	if opt.NoCheckout {
+		args = append(args, "--no-checkout")
+	}
 	if opt.Orphan {
 		args = append(args, "--orphan", "-b", worktree, "--", worktreeDir)
 	} else {

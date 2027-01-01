@@ -174,7 +174,7 @@ func TestRunSwitch(t *testing.T) {
 			st.git.EXPECT().Fetch(ctx, st.bareDir, "origin").Return(nil),
 			st.git.EXPECT().BranchExists(ctx, st.bareDir, "new").Return(true, nil),
 			st.git.EXPECT().
-				AddWorktree(ctx, st.bareDir, "new", newDir, git.AddWorktreeOpt{Orphan: false}).
+				AddWorktree(ctx, st.bareDir, "new", newDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: false}).
 				DoAndReturn(func(context.Context, string, string, string, git.AddWorktreeOpt) error {
 					return os.Mkdir(newDir, 0o755)
 				}),

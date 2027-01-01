@@ -105,7 +105,8 @@ func (c *CloneCommand) cloneRepo(ctx context.Context, repo *repositories.Reposit
 		}
 	}
 	err = c.git.AddWorktree(ctx, bareDir, branch, repo.WorktreeDir(branch), git.AddWorktreeOpt{
-		Orphan: !exists,
+		Orphan:     !exists,
+		NoCheckout: false,
 	})
 	if err != nil {
 		return "", err
