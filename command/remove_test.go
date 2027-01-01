@@ -142,6 +142,32 @@ func TestRunRemove(t *testing.T) {
 		assert.DirExists(t, rt.projectDir)
 	})
 
+	t.Run("leaves the worktree of the current directory before removing it", func(t *testing.T) {
+		ctx := t.Context()
+		rt := newRemoveTest(t)
+		worktreeDir := filepath.Join(rt.projectDir, "feature", "foo")
+		require.NoError(t, os.MkdirAll(filepath.Join(worktreeDir, "sub"), 0o755))
+		t.Chdir(filepath.Join(worktreeDir, "sub"))
+
+		rt.config.EXPECT().RootDir(ctx).Return(rt.rootDir, nil)
+		gomock.InOrder(
+			rt.git.EXPECT().
+				RemoveWorktree(ctx, rt.bareDir, worktreeDir, git.RemoveWorktreeOpt{Force: false}).
+				DoAndReturn(func(any, any, any, any) error {
+					// git fails in a current directory that is gone.
+					cwd, err := os.Getwd()
+					require.NoError(t, err)
+					assert.Equal(t, rt.projectDir, cwd)
+					return os.RemoveAll(worktreeDir)
+				}),
+			rt.git.EXPECT().DeleteBranch(ctx, rt.bareDir, "feature/foo", git.DeleteBranchOpt{Force: false}).Return(nil),
+		)
+		rt.expectNoSession(ctx)
+
+		err := rt.cmd.RunRemove(ctx, opt.Some("feature/foo"), command.RemoveOpt{Force: false, DeleteBranch: true})
+		require.NoError(t, err)
+	})
+
 	t.Run("closes the windows of the worktree", func(t *testing.T) {
 		ctx := t.Context()
 		rt := newRemoveTest(t)
