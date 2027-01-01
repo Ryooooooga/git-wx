@@ -255,3 +255,18 @@ func (mr *MockGitMockRecorder) SetUpstream(ctx, gitDir, branch, upstream any) *g
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUpstream", reflect.TypeOf((*MockGit)(nil).SetUpstream), ctx, gitDir, branch, upstream)
 }
+
+// Worktrees mocks base method.
+func (m *MockGit) Worktrees(ctx context.Context, gitDir string) ([]git.Worktree, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Worktrees", ctx, gitDir)
+	ret0, _ := ret[0].([]git.Worktree)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Worktrees indicates an expected call of Worktrees.
+func (mr *MockGitMockRecorder) Worktrees(ctx, gitDir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Worktrees", reflect.TypeOf((*MockGit)(nil).Worktrees), ctx, gitDir)
+}

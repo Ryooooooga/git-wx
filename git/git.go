@@ -31,6 +31,9 @@ type Git interface {
 	AddWorktree(ctx context.Context, gitDir string, worktree string, worktreeDir string, opt AddWorktreeOpt) error
 	// AddWorktreeNewBranch creates branch from opt.StartPoint and adds a worktree of it at worktreeDir.
 	AddWorktreeNewBranch(ctx context.Context, gitDir string, branch string, worktreeDir string, opt NewBranchOpt) error
+	// Worktrees returns the worktrees of the repository, without the bare repository itself and
+	// those whose directory is missing.
+	Worktrees(ctx context.Context, gitDir string) ([]Worktree, error)
 	// RemoveWorktree removes the worktree at worktreeDir, and the directory with it.
 	RemoveWorktree(ctx context.Context, gitDir string, worktreeDir string, opt RemoveWorktreeOpt) error
 }
@@ -53,6 +56,12 @@ type NewBranchOpt struct {
 	StartPoint string
 	// Track sets StartPoint, which must then be a remote-tracking branch, as the upstream of the branch.
 	Track bool
+}
+
+type Worktree struct {
+	Dir string
+	// Branch is the branch checked out in the worktree, or empty if its HEAD is detached.
+	Branch string
 }
 
 type DeleteBranchOpt struct {

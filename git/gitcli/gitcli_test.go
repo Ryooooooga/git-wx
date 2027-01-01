@@ -527,3 +527,39 @@ func TestRemoveWorktree(t *testing.T) {
 		assert.DirExists(t, dir)
 	})
 }
+
+func TestWorktrees(t *testing.T) {
+	home := setupGit(t)
+	bareDir := initBareWithCommit(t, home)
+	g := gitcli.New()
+	featureDir := filepath.Join(home, "src", "feature", "foo bar")
+	detachedDir := filepath.Join(home, "src", "detached")
+	prunableDir := filepath.Join(home, "src", "prunable")
+	require.NoError(t, g.AddWorktreeNewBranch(t.Context(), bareDir, "feature/foo", featureDir, git.NewBranchOpt{StartPoint: "trunk", Track: false}))
+	gitOutput(t, "--git-dir="+bareDir, "worktree", "add", "--quiet", "--detach", detachedDir, "trunk")
+	require.NoError(t, g.AddWorktreeNewBranch(t.Context(), bareDir, "prunable", prunableDir, git.NewBranchOpt{StartPoint: "trunk", Track: false}))
+	require.NoError(t, os.RemoveAll(prunableDir))
+
+	got, err := g.Worktrees(t.Context(), bareDir)
+	require.NoError(t, err)
+
+	// git may resolve symlinks in the paths, as of a temporary directory on macOS.
+	for i := range got {
+		got[i].Dir = filepath.Base(got[i].Dir)
+	}
+	assert.ElementsMatch(t, []git.Worktree{
+		{Dir: "trunk", Branch: "trunk"},
+		{Dir: "foo bar", Branch: "feature/foo"},
+		{Dir: "detached", Branch: ""},
+	}, got)
+}
+
+func TestWorktreesOfEmptyRepository(t *testing.T) {
+	home := setupGit(t)
+	bareDir := filepath.Join(home, "project.git")
+	require.NoError(t, gitcli.New().Init(t.Context(), bareDir, git.InitOpt{DefaultBranch: opt.None[string](), Bare: true}))
+
+	got, err := gitcli.New().Worktrees(t.Context(), bareDir)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}

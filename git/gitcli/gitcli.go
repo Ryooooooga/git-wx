@@ -188,3 +188,37 @@ func (g *Git) RemoveWorktree(ctx context.Context, gitDir string, worktreeDir str
 	_, err := g.output(ctx, args...)
 	return err
 }
+
+func (g *Git) Worktrees(ctx context.Context, gitDir string) ([]git.Worktree, error) {
+	// -z terminates each attribute with NUL and each worktree with an extra NUL, so that a path may
+	// have any character.
+	out, err := g.output(ctx, "--git-dir="+gitDir, "worktree", "list", "--porcelain", "-z")
+	if err != nil {
+		return nil, err
+	}
+
+	worktrees := []git.Worktree{}
+	wt := git.Worktree{Dir: "", Branch: ""}
+	skip := false
+	for attr := range strings.SplitSeq(out, "\x00") {
+		if attr == "" {
+			if wt.Dir != "" && !skip {
+				worktrees = append(worktrees, wt)
+			}
+			wt, skip = git.Worktree{Dir: "", Branch: ""}, false
+			continue
+		}
+
+		key, value, _ := strings.Cut(attr, " ")
+		switch key {
+		case "worktree":
+			wt.Dir = value
+		case "branch":
+			wt.Branch = strings.TrimPrefix(value, branchRefPrefix)
+		case "bare", "prunable":
+			skip = true
+		}
+	}
+
+	return worktrees, nil
+}
