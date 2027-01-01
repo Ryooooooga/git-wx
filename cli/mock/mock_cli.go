@@ -82,3 +82,17 @@ func (mr *MockCommandRunnerMockRecorder) RunInit(ctx, repository, ssh, session a
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunInit", reflect.TypeOf((*MockCommandRunner)(nil).RunInit), ctx, repository, ssh, session)
 }
+
+// RunRemove mocks base method.
+func (m *MockCommandRunner) RunRemove(ctx context.Context, branch string, force bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunRemove", ctx, branch, force)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunRemove indicates an expected call of RunRemove.
+func (mr *MockCommandRunnerMockRecorder) RunRemove(ctx, branch, force any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunRemove", reflect.TypeOf((*MockCommandRunner)(nil).RunRemove), ctx, branch, force)
+}

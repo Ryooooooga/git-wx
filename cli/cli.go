@@ -14,6 +14,7 @@ type CommandRunner interface {
 	RunInit(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunClone(ctx context.Context, repository string, ssh bool, session command.SessionMode) error
 	RunAdd(ctx context.Context, branch string, session command.SessionMode) error
+	RunRemove(ctx context.Context, branch string, force bool) error
 }
 
 const name string = "git-wx"
@@ -24,6 +25,7 @@ type CLI struct {
 	Init       initCmd                   `cmd:"" help:"Create a new bare repository and a worktree for the default branch"`
 	Clone      cloneCmd                  `cmd:"" help:"Clone a repository as bare and add a worktree for the default branch"`
 	Add        addCmd                    `cmd:"" help:"Add a worktree for a branch to the repository of the current directory"`
+	Remove     removeCmd                 `cmd:"" aliases:"rm" help:"Remove the worktree of a branch from the repository of the current directory and close its tmux windows"`
 	Completion kongcompletion.Completion `cmd:"" help:"Print shell code for initializing tab completion"`
 }
 
@@ -65,6 +67,15 @@ func (c *addCmd) Run(ctx context.Context, cmd CommandRunner) error {
 	}
 
 	return cmd.RunAdd(ctx, c.Branch, session)
+}
+
+type removeCmd struct {
+	Branch string `arg:"" help:"The branch whose worktree to remove: the branch itself is kept"`
+	Force  bool   `short:"f" help:"Remove the worktree even if it has uncommitted changes or untracked files"`
+}
+
+func (c *removeCmd) Run(ctx context.Context, cmd CommandRunner) error {
+	return cmd.RunRemove(ctx, c.Branch, c.Force)
 }
 
 // repositoryArgs are the arguments shared by the commands that create a repository.
