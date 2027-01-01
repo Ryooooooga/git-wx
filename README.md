@@ -93,9 +93,9 @@ Adds a worktree at `<project>/<branch>` to the repository of the current directo
 
 A window for the worktree is added to the repository's session.
 
-### `git wx remove [-f] [-d] <branch>`
+### `git wx remove [-f] [-d] [<branch>]`
 
-Removes the worktree of a branch from the current repository (alias `rm`). Parent directories left empty (e.g. `feature/` of `feature/foo`) are removed too. Then closes the tmux windows named after the branch.
+Removes the worktree of a branch from the current repository (alias `rm`). Without `<branch>`, it removes the worktree you are in, and closes the windows named after its branch. Parent directories left empty (e.g. `feature/` of `feature/foo`) are removed too. Then closes the tmux windows named after the branch.
 
 - `-f` (`--force`) removes the worktree even if it has changes.
 - `-d` (`--delete-branch`) deletes the branch as well if it is merged into its upstream or the default branch, or even if it is not with `-f`.

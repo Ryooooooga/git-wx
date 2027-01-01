@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Ryooooooga/git-wx/config"
+	"github.com/Ryooooooga/git-wx/git"
 	"github.com/Ryooooooga/git-wx/repositories"
 )
 
@@ -37,4 +39,25 @@ func currentRepository(ctx context.Context, cfg config.Config) (*repositories.Re
 	}
 
 	return repo, cwd, nil
+}
+
+// currentWorktree returns the worktree cwd is in, or false if it is in none.
+func currentWorktree(ctx context.Context, g git.Git, bareDir string, cwd string) (git.Worktree, bool, error) {
+	worktrees, err := g.Worktrees(ctx, bareDir)
+	if err != nil {
+		return git.Worktree{Dir: "", Branch: ""}, false, err
+	}
+
+	for _, wt := range worktrees {
+		// cwd has its symlinks resolved, and git may not have resolved them in the path.
+		dir, err := filepath.EvalSymlinks(wt.Dir)
+		if err != nil {
+			continue
+		}
+		if cwd == dir || strings.HasPrefix(cwd, dir+string(filepath.Separator)) {
+			return wt, true, nil
+		}
+	}
+
+	return git.Worktree{Dir: "", Branch: ""}, false, nil
 }

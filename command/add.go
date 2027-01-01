@@ -3,8 +3,6 @@ package command
 import (
 	"context"
 	"log/slog"
-	"path/filepath"
-	"strings"
 
 	"github.com/Ryooooooga/git-wx/config"
 	"github.com/Ryooooooga/git-wx/git"
@@ -123,7 +121,7 @@ func (c *AddCommand) addWorktree(ctx context.Context, repo *repositories.Reposit
 // branch outside worktrees, such as in the project directory. It returns false if that has no
 // commit.
 func (c *AddCommand) startPoint(ctx context.Context, bareDir string, cwd string) (string, bool, error) {
-	worktreeDir, ok, err := c.currentWorktree(ctx, bareDir, cwd)
+	wt, ok, err := currentWorktree(ctx, c.git, bareDir, cwd)
 	if err != nil {
 		return "", false, err
 	}
@@ -131,28 +129,7 @@ func (c *AddCommand) startPoint(ctx context.Context, bareDir string, cwd string)
 		return c.defaultStartPoint(ctx, bareDir)
 	}
 
-	return c.git.HeadCommit(ctx, worktreeDir)
-}
-
-// currentWorktree returns the directory of the worktree cwd is in, or false if it is in none.
-func (c *AddCommand) currentWorktree(ctx context.Context, bareDir string, cwd string) (string, bool, error) {
-	worktrees, err := c.git.Worktrees(ctx, bareDir)
-	if err != nil {
-		return "", false, err
-	}
-
-	for _, wt := range worktrees {
-		// cwd has its symlinks resolved, and git may not have resolved them in the path.
-		dir, err := filepath.EvalSymlinks(wt.Dir)
-		if err != nil {
-			continue
-		}
-		if cwd == dir || strings.HasPrefix(cwd, dir+string(filepath.Separator)) {
-			return wt.Dir, true, nil
-		}
-	}
-
-	return "", false, nil
+	return c.git.HeadCommit(ctx, wt.Dir)
 }
 
 // defaultStartPoint returns where a new branch starts: the default branch of the remote if it
