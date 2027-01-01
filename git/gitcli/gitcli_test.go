@@ -260,3 +260,132 @@ func TestAddWorktree(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+// cloneBare makes a bare clone of src with the fetch refspec of origin set and fetched, as the
+// clone command does.
+func cloneBare(t *testing.T, home string, src string) string {
+	t.Helper()
+
+	dir := filepath.Join(home, "dst", "dst.git")
+	gitOutput(t, "clone", "--quiet", "--bare", src, dir)
+	gitOutput(t, "--git-dir="+dir, "config", "remote.origin.fetch", git.ConfigValueFetchRefspec(git.RemoteOrigin))
+
+	return dir
+}
+
+func TestFetch(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	dir := cloneBare(t, home, src)
+	gitOutput(t, "--git-dir="+src, "branch", "feature", "trunk")
+
+	err := gitcli.New().Fetch(t.Context(), dir, git.RemoteOrigin)
+	require.NoError(t, err)
+
+	// Recent git also creates refs/remotes/origin/HEAD.
+	refs := strings.Split(gitOutput(t, "--git-dir="+dir, "for-each-ref", "--format=%(refname)", "refs/remotes/"), "\n")
+	assert.Subset(t, refs, []string{"refs/remotes/origin/feature", "refs/remotes/origin/trunk"})
+
+	err = gitcli.New().Fetch(t.Context(), dir, "missing")
+	require.Error(t, err)
+}
+
+func TestHeadBranch(t *testing.T) {
+	t.Run("existing branch", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+
+		got, err := gitcli.New().HeadBranch(t.Context(), src)
+		require.NoError(t, err)
+		assert.Equal(t, "trunk", got)
+	})
+
+	t.Run("unborn branch", func(t *testing.T) {
+		home := setupGit(t)
+		dir := filepath.Join(home, "project.git")
+		gitOutput(t, "init", "--quiet", "--bare", "--initial-branch=feature/foo", dir)
+
+		got, err := gitcli.New().HeadBranch(t.Context(), dir)
+		require.NoError(t, err)
+		assert.Equal(t, "feature/foo", got)
+	})
+
+	t.Run("fails on a detached HEAD", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+		gitOutput(t, "--git-dir="+src, "update-ref", "--no-deref", "HEAD", "trunk")
+
+		_, err := gitcli.New().HeadBranch(t.Context(), src)
+		require.Error(t, err)
+	})
+}
+
+func TestLocalBranches(t *testing.T) {
+	t.Run("lists branches", func(t *testing.T) {
+		home := setupGit(t)
+		src := initBareWithCommit(t, home)
+		gitOutput(t, "--git-dir="+src, "branch", "feature/foo", "trunk")
+		gitOutput(t, "--git-dir="+src, "branch", "heads/x", "trunk")
+		gitOutput(t, "--git-dir="+src, "tag", "feature/foo", "trunk")
+
+		got, err := gitcli.New().LocalBranches(t.Context(), src)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"feature/foo", "heads/x", "trunk"}, got)
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		home := setupGit(t)
+		dir := filepath.Join(home, "project.git")
+		gitOutput(t, "init", "--quiet", "--bare", dir)
+
+		got, err := gitcli.New().LocalBranches(t.Context(), dir)
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+}
+
+func TestBranchExists(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	gitOutput(t, "--git-dir="+src, "tag", "v1", "trunk")
+	g := gitcli.New()
+
+	for branch, want := range map[string]bool{"trunk": true, "missing": false, "v1": false} {
+		got, err := g.BranchExists(t.Context(), src, branch)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, branch)
+	}
+
+	_, err := g.BranchExists(t.Context(), filepath.Join(home, "missing.git"), "trunk")
+	require.Error(t, err)
+}
+
+func TestDeleteBranch(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	gitOutput(t, "--git-dir="+src, "branch", "feature", "trunk")
+	// An unmerged branch is deleted too.
+	gitOutput(t, "--git-dir="+src, "update-ref", "refs/heads/unmerged",
+		gitOutput(t, "--git-dir="+src, "commit-tree", "-m", "x", "trunk^{tree}"))
+	g := gitcli.New()
+
+	require.NoError(t, g.DeleteBranch(t.Context(), src, "feature"))
+	require.NoError(t, g.DeleteBranch(t.Context(), src, "unmerged"))
+	assert.Equal(t, "refs/heads/trunk", gitOutput(t, "--git-dir="+src, "for-each-ref", "--format=%(refname)", "refs/heads/"))
+
+	require.Error(t, g.DeleteBranch(t.Context(), src, "missing"))
+}
+
+func TestSetUpstream(t *testing.T) {
+	home := setupGit(t)
+	src := initBareWithCommit(t, home)
+	dir := cloneBare(t, home, src)
+	gitOutput(t, "--git-dir="+dir, "fetch", "--quiet", "origin")
+	g := gitcli.New()
+
+	require.NoError(t, g.SetUpstream(t.Context(), dir, "trunk", git.RemoteBranch(git.RemoteOrigin, "trunk")))
+	assert.Equal(t, "origin", gitOutput(t, "--git-dir="+dir, "config", "branch.trunk.remote"))
+	assert.Equal(t, "refs/heads/trunk", gitOutput(t, "--git-dir="+dir, "config", "branch.trunk.merge"))
+
+	require.Error(t, g.SetUpstream(t.Context(), dir, "trunk", "origin/missing"))
+}

@@ -16,6 +16,15 @@ type Git interface {
 	SetLocalConfig(ctx context.Context, gitDir string, key ConfigKey, value string) error
 
 	AddRemote(ctx context.Context, gitDir string, name string, url string) error
+	Fetch(ctx context.Context, gitDir string, remote string) error
+
+	// HeadBranch returns the branch HEAD points to, which may not exist yet.
+	HeadBranch(ctx context.Context, gitDir string) (string, error)
+	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
+	BranchExists(ctx context.Context, gitDir string, branch string) (bool, error)
+	DeleteBranch(ctx context.Context, gitDir string, branch string) error
+	// SetUpstream sets upstream, such as origin/main, as the upstream of branch.
+	SetUpstream(ctx context.Context, gitDir string, branch string, upstream string) error
 
 	AddWorktree(ctx context.Context, gitDir string, worktree string, worktreeDir string, opt AddWorktreeOpt) error
 }
@@ -55,3 +64,8 @@ func ConfigValueFetchRefspec(remote string) string {
 }
 
 const RemoteOrigin string = "origin"
+
+// RemoteBranch returns the name of the remote-tracking branch of branch in remote.
+func RemoteBranch(remote string, branch string) string {
+	return remote + "/" + branch
+}

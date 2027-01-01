@@ -37,10 +37,10 @@ func main() {
 
 	cmd := commands{
 		InitCommand:  command.NewInitCommand(logger, cfg, git, tmux),
-		CloneCommand: command.NewCloneCommand(cfg),
+		CloneCommand: command.NewCloneCommand(logger, cfg, git, tmux),
 	}
 	if err := cli.Run(ctx, &cmd, os.Args, version); err != nil {
-		fmt.Fprintf(os.Stderr, "git-wx: %v", err)
+		fmt.Fprintf(os.Stderr, "git-wx: %v\n", err)
 		os.Exit(1)
 	}
 }

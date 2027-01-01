@@ -11,6 +11,8 @@ import (
 
 const gitCommand string = "git"
 
+const branchRefPrefix string = "refs/heads/"
+
 var _ git.Git = (*Git)(nil)
 
 type Git struct{}
@@ -81,6 +83,60 @@ func (g *Git) SetLocalConfig(ctx context.Context, gitDir string, key git.ConfigK
 
 func (g *Git) AddRemote(ctx context.Context, gitDir string, name string, url string) error {
 	_, err := g.output(ctx, "--git-dir="+gitDir, "remote", "add", "--", name, url)
+	return err
+}
+
+func (g *Git) Fetch(ctx context.Context, gitDir string, remote string) error {
+	_, err := g.output(ctx, "--git-dir="+gitDir, "fetch", "--quiet", remote)
+	return err
+}
+
+func (g *Git) HeadBranch(ctx context.Context, gitDir string) (string, error) {
+	out, err := g.output(ctx, "--git-dir="+gitDir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(out), nil
+}
+
+func (g *Git) LocalBranches(ctx context.Context, gitDir string) ([]string, error) {
+	// refname:short may add a prefix to a branch whose name is ambiguous: trim the full name instead.
+	out, err := g.output(ctx, "--git-dir="+gitDir, "for-each-ref", "--format=%(refname)", branchRefPrefix)
+	if err != nil {
+		return nil, err
+	}
+
+	branches := []string{}
+	for line := range strings.Lines(out) {
+		if ref := strings.TrimSpace(line); ref != "" {
+			branches = append(branches, strings.TrimPrefix(ref, branchRefPrefix))
+		}
+	}
+
+	return branches, nil
+}
+
+func (g *Git) BranchExists(ctx context.Context, gitDir string, branch string) (bool, error) {
+	_, err := g.output(ctx, "--git-dir="+gitDir, "show-ref", "--verify", "--quiet", branchRefPrefix+branch)
+	if err != nil {
+		// show-ref exits with 1 when the ref does not exist.
+		if code, ok := execx.ExitCode(err); ok && code == 1 {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (g *Git) DeleteBranch(ctx context.Context, gitDir string, branch string) error {
+	_, err := g.output(ctx, "--git-dir="+gitDir, "branch", "--quiet", "--delete", "--force", "--", branch)
+	return err
+}
+
+func (g *Git) SetUpstream(ctx context.Context, gitDir string, branch string, upstream string) error {
+	_, err := g.output(ctx, "--git-dir="+gitDir, "branch", "--quiet", "--set-upstream-to="+upstream, "--", branch)
 	return err
 }
 

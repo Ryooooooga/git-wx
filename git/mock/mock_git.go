@@ -69,6 +69,21 @@ func (mr *MockGitMockRecorder) AddWorktree(ctx, gitDir, worktree, worktreeDir, o
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddWorktree", reflect.TypeOf((*MockGit)(nil).AddWorktree), ctx, gitDir, worktree, worktreeDir, opt)
 }
 
+// BranchExists mocks base method.
+func (m *MockGit) BranchExists(ctx context.Context, gitDir, branch string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BranchExists", ctx, gitDir, branch)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BranchExists indicates an expected call of BranchExists.
+func (mr *MockGitMockRecorder) BranchExists(ctx, gitDir, branch any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BranchExists", reflect.TypeOf((*MockGit)(nil).BranchExists), ctx, gitDir, branch)
+}
+
 // Clone mocks base method.
 func (m *MockGit) Clone(ctx context.Context, url, gitDir string, opt git.CloneOpt) error {
 	m.ctrl.T.Helper()
@@ -81,6 +96,34 @@ func (m *MockGit) Clone(ctx context.Context, url, gitDir string, opt git.CloneOp
 func (mr *MockGitMockRecorder) Clone(ctx, url, gitDir, opt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Clone", reflect.TypeOf((*MockGit)(nil).Clone), ctx, url, gitDir, opt)
+}
+
+// DeleteBranch mocks base method.
+func (m *MockGit) DeleteBranch(ctx context.Context, gitDir, branch string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteBranch", ctx, gitDir, branch)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteBranch indicates an expected call of DeleteBranch.
+func (mr *MockGitMockRecorder) DeleteBranch(ctx, gitDir, branch any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBranch", reflect.TypeOf((*MockGit)(nil).DeleteBranch), ctx, gitDir, branch)
+}
+
+// Fetch mocks base method.
+func (m *MockGit) Fetch(ctx context.Context, gitDir, remote string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Fetch", ctx, gitDir, remote)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Fetch indicates an expected call of Fetch.
+func (mr *MockGitMockRecorder) Fetch(ctx, gitDir, remote any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Fetch", reflect.TypeOf((*MockGit)(nil).Fetch), ctx, gitDir, remote)
 }
 
 // GlobalConfig mocks base method.
@@ -98,6 +141,21 @@ func (mr *MockGitMockRecorder) GlobalConfig(ctx, key, typ any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GlobalConfig", reflect.TypeOf((*MockGit)(nil).GlobalConfig), ctx, key, typ)
 }
 
+// HeadBranch mocks base method.
+func (m *MockGit) HeadBranch(ctx context.Context, gitDir string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HeadBranch", ctx, gitDir)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// HeadBranch indicates an expected call of HeadBranch.
+func (mr *MockGitMockRecorder) HeadBranch(ctx, gitDir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HeadBranch", reflect.TypeOf((*MockGit)(nil).HeadBranch), ctx, gitDir)
+}
+
 // Init mocks base method.
 func (m *MockGit) Init(ctx context.Context, gitDir string, opt git.InitOpt) error {
 	m.ctrl.T.Helper()
@@ -112,6 +170,21 @@ func (mr *MockGitMockRecorder) Init(ctx, gitDir, opt any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Init", reflect.TypeOf((*MockGit)(nil).Init), ctx, gitDir, opt)
 }
 
+// LocalBranches mocks base method.
+func (m *MockGit) LocalBranches(ctx context.Context, gitDir string) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LocalBranches", ctx, gitDir)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LocalBranches indicates an expected call of LocalBranches.
+func (mr *MockGitMockRecorder) LocalBranches(ctx, gitDir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LocalBranches", reflect.TypeOf((*MockGit)(nil).LocalBranches), ctx, gitDir)
+}
+
 // SetLocalConfig mocks base method.
 func (m *MockGit) SetLocalConfig(ctx context.Context, gitDir string, key git.ConfigKey, value string) error {
 	m.ctrl.T.Helper()
@@ -124,4 +197,18 @@ func (m *MockGit) SetLocalConfig(ctx context.Context, gitDir string, key git.Con
 func (mr *MockGitMockRecorder) SetLocalConfig(ctx, gitDir, key, value any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetLocalConfig", reflect.TypeOf((*MockGit)(nil).SetLocalConfig), ctx, gitDir, key, value)
+}
+
+// SetUpstream mocks base method.
+func (m *MockGit) SetUpstream(ctx context.Context, gitDir, branch, upstream string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetUpstream", ctx, gitDir, branch, upstream)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetUpstream indicates an expected call of SetUpstream.
+func (mr *MockGitMockRecorder) SetUpstream(ctx, gitDir, branch, upstream any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUpstream", reflect.TypeOf((*MockGit)(nil).SetUpstream), ctx, gitDir, branch, upstream)
 }
