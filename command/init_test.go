@@ -54,7 +54,7 @@ func newInitTest(t *testing.T) *initTest {
 // expectGit expects the git calls that create the repository and its worktree, and makes git init
 // create the bare directory so that the cleanup on failure can be observed.
 func (it *initTest) expectGit(ctx context.Context, projectDir string, branch string, remoteURL string) {
-	bareDir := filepath.Join(projectDir, "project.git")
+	bareDir := filepath.Join(projectDir, ".bare")
 
 	gomock.InOrder(
 		it.git.EXPECT().
@@ -98,7 +98,7 @@ func TestRunInit(t *testing.T) {
 
 		err := it.cmd.RunInit(ctx, "user/project", false, command.SessionModeAttach)
 		require.NoError(t, err)
-		assert.DirExists(t, filepath.Join(projectDir, "project.git"))
+		assert.DirExists(t, filepath.Join(projectDir, ".bare"))
 		assert.Contains(t, it.log.String(), worktreeDir)
 	})
 
@@ -164,7 +164,7 @@ func TestRunInit(t *testing.T) {
 
 		err := it.cmd.RunInit(ctx, "user/project", false, command.SessionModeDetach)
 		require.NoError(t, err)
-		assert.DirExists(t, filepath.Join(projectDir, "project.git"), "the repository must be kept")
+		assert.DirExists(t, filepath.Join(projectDir, ".bare"), "the repository must be kept")
 		assert.Contains(t, it.log.String(), "level=WARN")
 		assert.Contains(t, it.log.String(), "failed to open the session")
 	})
@@ -270,7 +270,7 @@ func TestRunInitGitErrors(t *testing.T) {
 			ctx := t.Context()
 			it := newInitTest(t)
 			projectDir := filepath.Join(it.rootDir, "github.com", "user", "project")
-			bareDir := filepath.Join(projectDir, "project.git")
+			bareDir := filepath.Join(projectDir, ".bare")
 
 			errAt := func(step int) error {
 				if step == tt.failStep {

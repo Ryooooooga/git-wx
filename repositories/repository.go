@@ -86,12 +86,16 @@ func parseFromSCPLikeURL(rootDir string, authority string, path string, input st
 	return parseFromURL(rootDir, fmt.Sprintf("ssh://%s/%s", authority, path), input)
 }
 
+// BareDirName is the name of the bare repository in the project directory. A branch cannot be
+// named after it, as no component of a ref name begins with a dot.
+const BareDirName = ".bare"
+
 func (r *Repository) Name() string {
 	return fmt.Sprintf("%s/%s/%s", r.Host, r.User, r.Project)
 }
 
 func (r *Repository) BareDir() string {
-	return path.Join(r.ProjectDir, r.Project+".git")
+	return path.Join(r.ProjectDir, BareDirName)
 }
 
 func (r *Repository) WorktreeDir(worktree string) string {
@@ -110,9 +114,9 @@ func (r *Repository) RemoteURL(ssh bool) string {
 }
 
 // List returns the repositories under rootDir, which are the project directories
-// `<host>/<user>/<project>` that have the bare repository `<project>.git`, sorted by name.
+// `<host>/<user>/<project>` that have the bare repository `.bare`, sorted by name.
 func List(rootDir string) ([]*Repository, error) {
-	bareDirs, err := filepath.Glob(filepath.Join(globEscape(rootDir), "*", "*", "*", "*.git"))
+	bareDirs, err := filepath.Glob(filepath.Join(globEscape(rootDir), "*", "*", "*", BareDirName))
 	if err != nil {
 		return nil, err
 	}
@@ -121,9 +125,6 @@ func List(rootDir string) ([]*Repository, error) {
 	for _, bareDir := range bareDirs {
 		projectDir := filepath.Dir(bareDir)
 		project := filepath.Base(projectDir)
-		if filepath.Base(bareDir) != project+".git" {
-			continue
-		}
 		if info, err := os.Stat(bareDir); err != nil || !info.IsDir() {
 			continue
 		}

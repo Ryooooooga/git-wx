@@ -39,13 +39,13 @@ func newCompleteTest(t *testing.T) *completeTest {
 	require.NoError(t, err)
 
 	for _, dir := range []string{
-		"github.com/user/project/project.git",
+		"github.com/user/project/.bare",
 		"github.com/user/project/main",
 		"github.com/user/project/feature/foo",
-		"github.com/user/tool/tool.git",
-		"github.com/other/tool/tool.git",
-		"example.com/user/project-2/project-2.git",
-		"example.com/other/project/project.git",
+		"github.com/user/tool/.bare",
+		"github.com/other/tool/.bare",
+		"example.com/user/project-2/.bare",
+		"example.com/other/project/.bare",
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(rootDir, dir), 0o755))
 	}
@@ -59,7 +59,7 @@ func newCompleteTest(t *testing.T) *completeTest {
 		git:        g,
 		rootDir:    rootDir,
 		projectDir: projectDir,
-		bareDir:    filepath.Join(projectDir, "project.git"),
+		bareDir:    filepath.Join(projectDir, ".bare"),
 	}
 }
 

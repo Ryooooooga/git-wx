@@ -51,7 +51,7 @@ func newRemoveTest(t *testing.T) *removeTest {
 	require.NoError(t, err)
 
 	projectDir := filepath.Join(resolvedRootDir, "github.com", "user", "project")
-	bareDir := filepath.Join(projectDir, "project.git")
+	bareDir := filepath.Join(projectDir, ".bare")
 	require.NoError(t, os.MkdirAll(bareDir, 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Join(projectDir, "main"), 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Join(projectDir, "feature", "foo"), 0o755))

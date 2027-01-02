@@ -182,7 +182,7 @@ func TestRepositoryDirs(t *testing.T) {
 	repo, err := repositories.Parse(testRootDir, "user/project", defaultUser)
 	require.NoError(t, err)
 
-	assert.Equal(t, "/root/github.com/user/project/project.git", repo.BareDir())
+	assert.Equal(t, "/root/github.com/user/project/.bare", repo.BareDir())
 	assert.Equal(t, "/root/github.com/user/project/main", repo.WorktreeDir("main"))
 	assert.Equal(t, "/root/github.com/user/project/feature/foo", repo.WorktreeDir("feature/foo"))
 }
@@ -282,7 +282,7 @@ func TestFromDir(t *testing.T) {
 		dir  string
 	}{
 		{name: "project directory", dir: "/root/github.com/user/project"},
-		{name: "bare directory", dir: "/root/github.com/user/project/project.git"},
+		{name: "bare directory", dir: "/root/github.com/user/project/.bare"},
 		{name: "worktree", dir: "/root/github.com/user/project/main"},
 		{name: "nested worktree", dir: "/root/github.com/user/project/feature/foo/src"},
 	}
@@ -324,23 +324,23 @@ func TestList(t *testing.T) {
 
 	rootDir := t.TempDir()
 	for _, dir := range []string{
-		"github.com/user/project/project.git",
+		"github.com/user/project/.bare",
 		"github.com/user/project/main",
-		"github.com/user-2/project/project.git",
-		"github.com/other/tool/tool.git",
-		"example.com/user/project/project.git",
-		// Not repositories: no bare repository, a bare repository of another name, too shallow or
+		"github.com/user-2/project/.bare",
+		"github.com/other/tool/.bare",
+		"example.com/user/project/.bare",
+		// Not repositories: no bare repository, a bare repository of the old name, too shallow or
 		// too deep.
 		"github.com/user/empty/main",
-		"github.com/user/renamed/other.git",
-		"github.com/shallow.git",
-		"github.com/user/project/main/deep.git",
+		"github.com/user/old/old.git",
+		"github.com/shallow/.bare",
+		"github.com/user/project/main/deep/.bare",
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(rootDir, dir), 0o755))
 	}
 	// A file is not a bare repository.
 	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "github.com", "user", "file"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(rootDir, "github.com", "user", "file", "file.git"), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(rootDir, "github.com", "user", "file", ".bare"), nil, 0o600))
 
 	repos, err := repositories.List(rootDir)
 	require.NoError(t, err)
@@ -362,7 +362,7 @@ func TestListEscapesRootDir(t *testing.T) {
 	t.Parallel()
 
 	rootDir := filepath.Join(t.TempDir(), "[dev]*")
-	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "github.com", "user", "project", "project.git"), 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "github.com", "user", "project", ".bare"), 0o755))
 
 	repos, err := repositories.List(rootDir)
 	require.NoError(t, err)

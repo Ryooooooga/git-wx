@@ -10,7 +10,7 @@ Unlike ghq, each repository is a bare repository with one directory per worktree
 └── github.com/
     └── Ryooooooga/
         └── git-wx/
-            ├── git-wx.git/    # bare repository
+            ├── .bare/         # bare repository
             ├── main/          # worktree of the default branch
             └── feature/foo/   # worktree of `feature/foo`
 ```
@@ -47,7 +47,7 @@ The paths of created or opened worktrees are logged to stderr.
 
 ### `git wx clone [-p] [-s <mode>] <repository>`
 
-Clones a repository as a bare repository into `<root>/<host>/<user>/<project>/<project>.git`, adds a worktree for its default branch and opens it in a tmux session.
+Clones a repository as a bare repository into `<root>/<host>/<user>/<project>/.bare`, adds a worktree for its default branch and opens it in a tmux session.
 
 `<repository>` is one of:
 
@@ -70,7 +70,7 @@ Creates a new bare repository with `origin` set and an orphan worktree for the b
 
 Moves an existing non-bare repository, such as one cloned by ghq, to `<root>/<host>/<user>/<project>` as named by the URL of its `origin`, and opens it in a tmux session:
 
-- its `.git` directory becomes the bare repository `<project>.git`, with every branch and setting kept, and
+- its `.git` directory becomes the bare repository `.bare`, with every branch and setting kept, and
 - its files become the worktree of the branch checked out, with their staged and unstaged changes and untracked files.
 
 `<dir>` is then removed. It may also be the project directory itself, when the repository is already under the root. It fails if the project directory exists, if `HEAD` is detached, or if the repository has linked worktrees or submodules. If it fails midway, everything is moved back.

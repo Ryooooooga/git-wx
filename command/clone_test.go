@@ -53,7 +53,7 @@ func newCloneTest(t *testing.T) *cloneTest {
 // expectClone expects git to clone remoteURL into the project directory, and makes the clone
 // create the bare directory so that the cleanup on failure can be observed.
 func (ct *cloneTest) expectClone(ctx context.Context, projectDir string, remoteURL string) string {
-	bareDir := filepath.Join(projectDir, "project.git")
+	bareDir := filepath.Join(projectDir, ".bare")
 
 	gomock.InOrder(
 		ct.git.EXPECT().
@@ -293,7 +293,7 @@ func TestRunCloneGitErrors(t *testing.T) {
 			ctx := t.Context()
 			ct := newCloneTest(t)
 			projectDir := filepath.Join(ct.rootDir, "github.com", "user", "project")
-			bareDir := filepath.Join(projectDir, "project.git")
+			bareDir := filepath.Join(projectDir, ".bare")
 
 			errAt := func(step int) error {
 				if step == tt.failStep {

@@ -52,7 +52,7 @@ func newSwitchTest(t *testing.T) *switchTest {
 	require.NoError(t, err)
 
 	projectDir := filepath.Join(resolvedRootDir, "github.com", "user", "project")
-	for _, dir := range []string{"project.git", "main", "feature/foo"} {
+	for _, dir := range []string{".bare", "main", "feature/foo"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(projectDir, dir), 0o755))
 	}
 
@@ -66,7 +66,7 @@ func newSwitchTest(t *testing.T) *switchTest {
 		log:        &log,
 		rootDir:    rootDir,
 		projectDir: projectDir,
-		bareDir:    filepath.Join(projectDir, "project.git"),
+		bareDir:    filepath.Join(projectDir, ".bare"),
 	}
 }
 
