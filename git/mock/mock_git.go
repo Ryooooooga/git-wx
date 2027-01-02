@@ -317,6 +317,21 @@ func (mr *MockGitMockRecorder) SetUpstream(ctx, gitDir, branch, upstream any) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUpstream", reflect.TypeOf((*MockGit)(nil).SetUpstream), ctx, gitDir, branch, upstream)
 }
 
+// TopLevel mocks base method.
+func (m *MockGit) TopLevel(ctx context.Context, dir string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TopLevel", ctx, dir)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TopLevel indicates an expected call of TopLevel.
+func (mr *MockGitMockRecorder) TopLevel(ctx, dir any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TopLevel", reflect.TypeOf((*MockGit)(nil).TopLevel), ctx, dir)
+}
+
 // Worktrees mocks base method.
 func (m *MockGit) Worktrees(ctx context.Context, gitDir string) ([]git.Worktree, error) {
 	m.ctrl.T.Helper()

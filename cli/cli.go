@@ -19,7 +19,7 @@ type CommandRunner interface {
 	RunRemove(ctx context.Context, branch opt.Opt[string], opt command.RemoveOpt) error
 	RunList(ctx context.Context, fullPath bool) error
 	RunSwitch(ctx context.Context, branch string, create bool, session command.SessionMode) error
-	RunMigrate(ctx context.Context, dir string, session command.SessionMode) error
+	RunMigrate(ctx context.Context, dir opt.Opt[string], session command.SessionMode) error
 }
 
 const name string = "git-wx"
@@ -126,7 +126,7 @@ func (c *switchCmd) Run(ctx context.Context, cmd CommandRunner) error {
 }
 
 type migrateCmd struct {
-	Dir     string `arg:"" completion-predictor:"dir" help:"The top directory of a non-bare repository, to move to the project directory that the URL of its origin names"`
+	Dir     string `arg:"" optional:"" completion-predictor:"dir" help:"The top directory of a non-bare repository, to move to the project directory that the URL of its origin names (default: the repository of the current directory)"`
 	Session string `short:"s" enum:"attach,detach,none" default:"attach" help:"What to do with the tmux session: create it if needed and attach to it (attach), create it if needed without attaching (detach), or do not create one (none)"`
 }
 
@@ -136,7 +136,12 @@ func (c *migrateCmd) Run(ctx context.Context, cmd CommandRunner) error {
 		return err
 	}
 
-	return cmd.RunMigrate(ctx, c.Dir, session)
+	dir := opt.None[string]()
+	if c.Dir != "" {
+		dir = opt.Some(c.Dir)
+	}
+
+	return cmd.RunMigrate(ctx, dir, session)
 }
 
 type listCmd struct {

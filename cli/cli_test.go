@@ -59,7 +59,7 @@ func TestRun(t *testing.T) {
 	}
 
 	type migrateCall struct {
-		dir     string
+		dir     opt.Opt[string]
 		session command.SessionMode
 	}
 
@@ -361,7 +361,19 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
-			migrate:  &migrateCall{dir: "../repo", session: command.SessionModeAttach},
+			migrate:  &migrateCall{dir: opt.Some("../repo"), session: command.SessionModeAttach},
+		},
+		{
+			name:     "migrate without a directory",
+			args:     []string{"migrate"},
+			init:     nil,
+			clone:    nil,
+			open:     nil,
+			add:      nil,
+			remove:   nil,
+			switchTo: nil,
+			list:     nil,
+			migrate:  &migrateCall{dir: opt.None[string](), session: command.SessionModeAttach},
 		},
 		{
 			name:     "migrate with a session mode",
@@ -373,7 +385,7 @@ func TestRun(t *testing.T) {
 			remove:   nil,
 			switchTo: nil,
 			list:     nil,
-			migrate:  &migrateCall{dir: "repo", session: command.SessionModeNone},
+			migrate:  &migrateCall{dir: opt.Some("repo"), session: command.SessionModeNone},
 		},
 	}
 
