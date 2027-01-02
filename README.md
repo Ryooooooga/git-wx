@@ -108,7 +108,12 @@ Switches to the window of a worktree of the current repository, opening the sess
 
 ### `git wx list [-p]`
 
-Lists repositories as `<host>/<user>/<project>` to stdout, or as absolute paths with `-p` (`--full-path`).
+Lists repositories as `<host>/<user>/<project>` to stdout, or as absolute paths with `-p` (`--full-path`). Each line begins with `* ` if the repository's tmux session is open, and with two spaces otherwise:
+
+```
+  example.com/user/project
+* github.com/Ryooooooga/git-wx
+```
 
 ## Configuration
 

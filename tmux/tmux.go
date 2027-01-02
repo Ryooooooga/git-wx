@@ -8,6 +8,8 @@ import (
 type Tmux interface {
 	SanitizeSessionName(name string) SessionName
 	HasSession(ctx context.Context, session SessionName) (bool, error)
+	// Sessions returns the names of the sessions, or none if no server is running.
+	Sessions(ctx context.Context) ([]SessionName, error)
 	// NewSession creates a detached session whose first window is window in dir.
 	NewSession(ctx context.Context, session SessionName, window string, dir string) error
 	// NewWindow creates window in dir in the background of session, and returns its ID.

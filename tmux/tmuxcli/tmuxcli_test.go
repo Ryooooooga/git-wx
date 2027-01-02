@@ -73,6 +73,25 @@ func TestHasSessionWithoutServer(t *testing.T) {
 	assert.False(t, got)
 }
 
+func TestSessionsWithoutServer(t *testing.T) {
+	setupTmux(t)
+
+	got, err := tmuxcli.New().Sessions(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
+func TestSessions(t *testing.T) {
+	setupTmux(t)
+	tm := tmuxcli.New()
+	require.NoError(t, tm.NewSession(t.Context(), "github_com/user/project", "main", t.TempDir()))
+	require.NoError(t, tm.NewSession(t.Context(), "github_com/user/other", "main", t.TempDir()))
+
+	got, err := tm.Sessions(t.Context())
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []tmux.SessionName{"github_com/user/project", "github_com/user/other"}, got)
+}
+
 func TestNewSession(t *testing.T) {
 	setupTmux(t)
 
