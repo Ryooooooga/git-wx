@@ -49,6 +49,26 @@ func (t *Tmux) HasSession(ctx context.Context, session tmux.SessionName) (bool, 
 	return true, nil
 }
 
+func (t *Tmux) Sessions(ctx context.Context) ([]tmux.SessionName, error) {
+	out, err := t.output(ctx, "list-sessions", "-F", "#{session_name}")
+	if err != nil {
+		// tmux exits with 1 when no server is running.
+		if code, ok := execx.ExitCode(err); ok && code == 1 {
+			return []tmux.SessionName{}, nil
+		}
+		return nil, err
+	}
+
+	sessions := []tmux.SessionName{}
+	for line := range strings.Lines(out) {
+		if name := strings.TrimSuffix(line, "\n"); name != "" {
+			sessions = append(sessions, tmux.SessionName(name))
+		}
+	}
+
+	return sessions, nil
+}
+
 func (t *Tmux) NewSession(ctx context.Context, session tmux.SessionName, window string, dir string) error {
 	_, err := t.output(ctx, "new-session", "-d", "-s", string(session), "-n", window, "-c", dir)
 	return err

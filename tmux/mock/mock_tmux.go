@@ -141,6 +141,21 @@ func (mr *MockTmuxMockRecorder) SelectWindow(ctx, window any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SelectWindow", reflect.TypeOf((*MockTmux)(nil).SelectWindow), ctx, window)
 }
 
+// Sessions mocks base method.
+func (m *MockTmux) Sessions(ctx context.Context) ([]tmux.SessionName, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Sessions", ctx)
+	ret0, _ := ret[0].([]tmux.SessionName)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Sessions indicates an expected call of Sessions.
+func (mr *MockTmuxMockRecorder) Sessions(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Sessions", reflect.TypeOf((*MockTmux)(nil).Sessions), ctx)
+}
+
 // Windows mocks base method.
 func (m *MockTmux) Windows(ctx context.Context, session tmux.SessionName) ([]tmux.Window, error) {
 	m.ctrl.T.Helper()

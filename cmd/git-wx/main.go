@@ -49,7 +49,7 @@ func main() {
 		RemoveCommand:  command.NewRemoveCommand(logger, cfg, git, tmux),
 		SwitchCommand:  command.NewSwitchCommand(logger, cfg, git, tmux),
 		MigrateCommand: command.NewMigrateCommand(logger, cfg, git, tmux),
-		ListCommand:    command.NewListCommand(logger, cfg, os.Stdout),
+		ListCommand:    command.NewListCommand(logger, cfg, tmux, os.Stdout),
 	}
 	completer := command.NewCompleter(cfg, git)
 	if err := cli.Run(ctx, &cmd, completer, os.Args, version); err != nil {
