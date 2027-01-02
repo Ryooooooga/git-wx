@@ -78,3 +78,71 @@ printf '<%s>' "${COMPREPLY[@]}"`,
 		})
 	}
 }
+
+// TestZshCompletionOfGitSubcommand runs _git-wx as the completion of git that comes with zsh calls
+// it, and _git_wx as the one that comes with git does, with compadd that prints the candidates and
+// a fake binary that prints the line it is asked to complete, or nothing for a word ending in zz.
+func TestZshCompletionOfGitSubcommand(t *testing.T) {
+	t.Parallel()
+
+	zsh, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip("zsh is not installed")
+	}
+
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "git-wx")
+	require.NoError(t, os.WriteFile(bin, []byte("#!/bin/sh\ncase $COMP_LINE in *zz) exit;; esac\nprintf '%s\\n' \"$COMP_LINE\" second\n"), 0o700))
+
+	script, err := cli.CompletionScript("zsh", bin)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name string
+		call string
+		want string
+	}{
+		{
+			name: "_git-wx",
+			call: `words=(wx switch fo) CURRENT=3 PREFIX=fo; _git-wx`,
+			want: "<git-wx switch fo><second>",
+		},
+		{
+			name: "_git_wx",
+			call: `words=(git wx switch fo) CURRENT=2 PREFIX=fo; __git_cmd_idx=1 cword=3 _ret=1
+emulate ksh -c _git_wx; printf '(%s)' $_ret`,
+			want: "<git-wx switch fo><second>(0)",
+		},
+		{
+			name: "_git_wx after options of git",
+			call: `words=(git -C /tmp wx '') CURRENT=2 PREFIX=; __git_cmd_idx=3 cword=4 _ret=1
+emulate ksh -c _git_wx; printf '(%s)' $_ret`,
+			want: "<git-wx ><second>(0)",
+		},
+		{
+			name: "_git-wx without candidates",
+			call: `words=(wx open zz) CURRENT=3 PREFIX=zz; _git-wx`,
+			want: "default",
+		},
+		{
+			name: "_git_wx without candidates",
+			call: `words=(git wx open zz) CURRENT=3 PREFIX=zz; __git_cmd_idx=1 cword=3 _ret=1
+emulate ksh -c _git_wx; printf '(%s)' $_ret`,
+			want: "(1)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cmd := exec.CommandContext(t.Context(), zsh, "-f", "-c",
+				script+`
+compadd() { shift; printf '<%s>' "$@"; }
+_default() { print -n default; }
+`+tt.call)
+			out, err := cmd.CombinedOutput()
+			require.NoError(t, err, string(out))
+			assert.Equal(t, tt.want, strings.TrimSpace(string(out)))
+		})
+	}
+}

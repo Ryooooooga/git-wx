@@ -151,6 +151,8 @@ In zsh, the output can also be put in `fpath` as `_git-wx`:
 git-wx completion zsh > ~/.local/share/zsh/completions/_git-wx
 ```
 
+There, it is loaded only when `git-wx` is first completed, so `git wx` is completed only with the completion of git that comes with zsh, which calls `_git-wx`. The one that comes with git, such as Homebrew's `share/zsh/site-functions/_git`, calls `_git_wx`, which sourcing the output defines. The file can also be sourced, before or after compinit.
+
 ## License
 
 [MIT](LICENSE.md)
