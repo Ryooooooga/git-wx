@@ -119,6 +119,15 @@ func (g *Git) GitDir(ctx context.Context, worktreeDir string) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
+func (g *Git) TopLevel(ctx context.Context, dir string) (string, error) {
+	out, err := g.output(ctx, "-C", dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(out), nil
+}
+
 func (g *Git) HeadCommit(ctx context.Context, worktreeDir string) (string, bool, error) {
 	out, err := g.output(ctx, "-C", worktreeDir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
 	if err != nil {

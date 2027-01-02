@@ -255,6 +255,23 @@ func TestGitDir(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestTopLevel(t *testing.T) {
+	home := setupGit(t)
+	initBareWithCommit(t, home)
+	worktreeDir := filepath.Join(home, "src", "trunk")
+	require.NoError(t, os.MkdirAll(filepath.Join(worktreeDir, "sub"), 0o755))
+	g := gitcli.New()
+
+	dir, err := g.TopLevel(t.Context(), filepath.Join(worktreeDir, "sub"))
+	require.NoError(t, err)
+	want, err := filepath.EvalSymlinks(worktreeDir)
+	require.NoError(t, err)
+	assert.Equal(t, want, dir)
+
+	_, err = g.TopLevel(t.Context(), home)
+	require.Error(t, err)
+}
+
 func TestAddWorktree(t *testing.T) {
 	t.Run("orphan", func(t *testing.T) {
 		home := setupGit(t)

@@ -99,7 +99,7 @@ func (mr *MockCommandRunnerMockRecorder) RunList(ctx, fullPath any) *gomock.Call
 }
 
 // RunMigrate mocks base method.
-func (m *MockCommandRunner) RunMigrate(ctx context.Context, dir string, session command.SessionMode) error {
+func (m *MockCommandRunner) RunMigrate(ctx context.Context, dir opt.Opt[string], session command.SessionMode) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RunMigrate", ctx, dir, session)
 	ret0, _ := ret[0].(error)

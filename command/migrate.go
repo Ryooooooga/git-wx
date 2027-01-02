@@ -14,6 +14,7 @@ import (
 	"github.com/Ryooooooga/git-wx/git"
 	"github.com/Ryooooooga/git-wx/repositories"
 	"github.com/Ryooooooga/git-wx/tmux"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 // migratingSuffix is appended to the directory of a repository that is migrated in place, while
@@ -41,13 +42,22 @@ func NewMigrateCommand(
 	}
 }
 
-// RunMigrate moves the non-bare repository at dir to the project directory that the URL of its
-// origin names: its .git directory becomes the bare repository, and its files, with their changes,
-// the worktree of the branch checked out. dir is removed. If it fails, it moves everything back.
-func (c *MigrateCommand) RunMigrate(ctx context.Context, dir string, session SessionMode) error {
+// RunMigrate moves the non-bare repository at dir, or of the current directory without dir, to
+// the project directory that the URL of its origin names: its .git directory becomes the bare
+// repository, and its files, with their changes, the worktree of the branch checked out. dir is
+// removed. If it fails, it moves everything back.
+func (c *MigrateCommand) RunMigrate(ctx context.Context, dirOpt opt.Opt[string], session SessionMode) error {
 	rootDir, err := c.config.RootDir(ctx)
 	if err != nil {
 		return err
+	}
+
+	dir, ok := dirOpt.Unwrap()
+	if !ok {
+		dir, err = c.git.TopLevel(ctx, ".")
+		if err != nil {
+			return fmt.Errorf("the current directory is not in a non-bare repository: %w", err)
+		}
 	}
 
 	srcDir, err := resolveDir(dir)

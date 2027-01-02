@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ryooooooga/git-wx/command"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 // cloneNonBare clones github.com/user/project, whose remote has the branches main and topic, as a
@@ -33,7 +34,7 @@ func TestRunMigrateIntegration(t *testing.T) {
 		e.cloneNonBare(t, srcDir)
 		cmd := command.NewMigrateCommand(e.logger, e.config, e.git, e.tmux)
 
-		err := cmd.RunMigrate(t.Context(), srcDir, command.SessionModeDetach)
+		err := cmd.RunMigrate(t.Context(), opt.Some(srcDir), command.SessionModeDetach)
 		require.NoError(t, err)
 
 		assert.NoDirExists(t, srcDir)
@@ -52,12 +53,27 @@ func TestRunMigrateIntegration(t *testing.T) {
 		e.cloneNonBare(t, e.projectDir)
 		cmd := command.NewMigrateCommand(e.logger, e.config, e.git, e.tmux)
 
-		err := cmd.RunMigrate(t.Context(), e.projectDir, command.SessionModeNone)
+		err := cmd.RunMigrate(t.Context(), opt.Some(e.projectDir), command.SessionModeNone)
 		require.NoError(t, err)
 
 		assert.Equal(t, "true", run(t, "git", "--git-dir="+e.bareDir, "config", "core.bare"))
 		assert.Equal(t, "M  README.md\n?? untracked.txt", run(t, "git", "-C", e.worktreeDir("topic"), "status", "--porcelain"))
 		assert.NoDirExists(t, e.projectDir+".wx-migrating")
+	})
+
+	t.Run("moves the repository of the current directory without dir", func(t *testing.T) {
+		e := newIntegrationEnv(t)
+		srcDir := filepath.Join(e.home, "work", "project")
+		e.cloneNonBare(t, srcDir)
+		writeFile(t, filepath.Join(srcDir, "sub", "file.txt"), "sub")
+		t.Chdir(filepath.Join(srcDir, "sub"))
+		cmd := command.NewMigrateCommand(e.logger, e.config, e.git, e.tmux)
+
+		err := cmd.RunMigrate(t.Context(), opt.None[string](), command.SessionModeNone)
+		require.NoError(t, err)
+
+		assert.NoDirExists(t, srcDir)
+		assert.Equal(t, "sub", readFile(t, filepath.Join(e.worktreeDir("topic"), "sub", "file.txt")))
 	})
 
 	t.Run("keeps a repository with linked worktrees", func(t *testing.T) {
@@ -67,7 +83,7 @@ func TestRunMigrateIntegration(t *testing.T) {
 		run(t, "git", "-C", srcDir, "worktree", "add", "--quiet", filepath.Join(e.home, "work", "linked"), "main")
 		cmd := command.NewMigrateCommand(e.logger, e.config, e.git, e.tmux)
 
-		err := cmd.RunMigrate(t.Context(), srcDir, command.SessionModeNone)
+		err := cmd.RunMigrate(t.Context(), opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorContains(t, err, "linked worktrees")
 
 		assert.DirExists(t, filepath.Join(srcDir, ".git"))
@@ -82,7 +98,7 @@ func TestRunMigrateIntegration(t *testing.T) {
 		writeFile(t, filepath.Join(e.rootDir, "github.com", "user"), "")
 		cmd := command.NewMigrateCommand(e.logger, e.config, e.git, e.tmux)
 
-		err := cmd.RunMigrate(t.Context(), srcDir, command.SessionModeNone)
+		err := cmd.RunMigrate(t.Context(), opt.Some(srcDir), command.SessionModeNone)
 		require.Error(t, err)
 
 		assert.Equal(t, "M  README.md\n?? untracked.txt", run(t, "git", "-C", srcDir, "status", "--porcelain"))

@@ -28,6 +28,8 @@ type Git interface {
 	// GitDir returns the absolute path of the git directory of the worktree at worktreeDir, which is
 	// under the git directory of the repository for a linked worktree.
 	GitDir(ctx context.Context, worktreeDir string) (string, error)
+	// TopLevel returns the absolute path of the top directory of the worktree that dir is in.
+	TopLevel(ctx context.Context, dir string) (string, error)
 	LocalBranches(ctx context.Context, gitDir string) ([]string, error)
 	// RemoteBranches returns the remote-tracking branches of remote, without the remote name and
 	// its HEAD, such as main for origin/main.

@@ -18,6 +18,7 @@ import (
 	mockgit "github.com/Ryooooooga/git-wx/git/mock"
 	"github.com/Ryooooooga/git-wx/tmux"
 	mocktmux "github.com/Ryooooooga/git-wx/tmux/mock"
+	"github.com/Ryooooooga/git-wx/utils/opt"
 )
 
 type migrateTest struct {
@@ -162,7 +163,7 @@ func TestRunMigrate(t *testing.T) {
 			mt.tmux.EXPECT().AttachSession(ctx, session).Return(nil),
 		)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeAttach)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeAttach)
 		require.NoError(t, err)
 
 		assertFiles(t, bareDir, map[string]string{"HEAD": "ref: refs/heads/main\n", "config": "[core]\n"})
@@ -196,7 +197,7 @@ func TestRunMigrate(t *testing.T) {
 		)
 
 		// Without an index, there is nothing to move into the git directory of the worktree.
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.NoError(t, err)
 		assertFiles(t, worktreeDir, map[string]string{"new.txt": "new"})
 		assert.NoDirExists(t, srcDir)
@@ -228,7 +229,7 @@ func TestRunMigrate(t *testing.T) {
 		link := filepath.Join(mt.tmpDir, "link")
 		require.NoError(t, os.Symlink(projectDir, link))
 
-		err := mt.cmd.RunMigrate(ctx, link, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(link), command.SessionModeNone)
 		require.NoError(t, err)
 
 		entries, err := os.ReadDir(projectDir)
@@ -241,6 +242,50 @@ func TestRunMigrate(t *testing.T) {
 		assertFiles(t, worktreeDir, worktreeFiles)
 		assertFiles(t, worktreeGitDir, map[string]string{"index": "index"})
 		assert.NoDirExists(t, tmpDir)
+	})
+
+	t.Run("migrates the repository of the current directory without dir", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		mt := newMigrateTest(t)
+		srcDir := filepath.Join(mt.tmpDir, "project")
+		makeRepo(t, srcDir)
+		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
+		bareDir := filepath.Join(projectDir, ".bare")
+		worktreeDir := filepath.Join(projectDir, "main")
+		worktreeGitDir := filepath.Join(bareDir, "worktrees", "main")
+
+		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
+		mt.git.EXPECT().TopLevel(ctx, ".").Return(srcDir, nil)
+		mt.expectInspect(ctx, filepath.Join(srcDir, ".git"), "https://github.com/user/project", "main", true)
+		gomock.InOrder(
+			mt.git.EXPECT().SetLocalConfig(ctx, bareDir, git.ConfigKey("core.bare"), "true").Return(nil),
+			mt.git.EXPECT().
+				AddWorktree(ctx, bareDir, "main", worktreeDir, git.AddWorktreeOpt{Orphan: false, NoCheckout: true}).
+				DoAndReturn(addWorktree(bareDir, worktreeDir)),
+			mt.git.EXPECT().GitDir(ctx, worktreeDir).Return(worktreeGitDir, nil),
+		)
+
+		err := mt.cmd.RunMigrate(ctx, opt.None[string](), command.SessionModeNone)
+		require.NoError(t, err)
+
+		assertFiles(t, worktreeDir, worktreeFiles)
+		assert.NoDirExists(t, srcDir)
+	})
+
+	t.Run("fails without dir outside a non-bare repository", func(t *testing.T) {
+		t.Parallel()
+
+		ctx := t.Context()
+		mt := newMigrateTest(t)
+
+		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
+		mt.git.EXPECT().TopLevel(ctx, ".").Return("", assert.AnError)
+
+		err := mt.cmd.RunMigrate(ctx, opt.None[string](), command.SessionModeNone)
+		require.ErrorIs(t, err, assert.AnError)
+		require.ErrorContains(t, err, "not in a non-bare repository")
 	})
 
 	t.Run("fails if the project directory exists", func(t *testing.T) {
@@ -256,7 +301,7 @@ func TestRunMigrate(t *testing.T) {
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
 		mt.expectInspect(ctx, filepath.Join(srcDir, ".git"), "https://github.com/user/project", "main", true)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorContains(t, err, "already exists")
 		assertFiles(t, srcDir, repoFiles)
 	})
@@ -274,7 +319,7 @@ func TestRunMigrate(t *testing.T) {
 		mt.git.EXPECT().RemoteURL(ctx, gitDir, "origin").Return("https://github.com/user/project", nil)
 		mt.git.EXPECT().HeadBranch(ctx, gitDir).Return("", assert.AnError)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		require.ErrorContains(t, err, "must be on a branch")
 		assertFiles(t, srcDir, repoFiles)
@@ -292,7 +337,7 @@ func TestRunMigrate(t *testing.T) {
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
 		mt.git.EXPECT().RemoteURL(ctx, filepath.Join(srcDir, ".git"), "origin").Return("", assert.AnError)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		assertFiles(t, srcDir, repoFiles)
 	})
@@ -334,7 +379,7 @@ func TestRunMigrate(t *testing.T) {
 
 			mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
 
-			err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+			err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 			require.ErrorContains(t, err, tt.want)
 			assertFiles(t, srcDir, tt.files)
 		})
@@ -361,7 +406,7 @@ func TestRunMigrateUndo(t *testing.T) {
 			mt.git.EXPECT().SetLocalConfig(gomock.Any(), bareDir, git.ConfigKey("core.bare"), "false").Return(nil),
 		)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		assertFiles(t, srcDir, repoFiles)
 		assert.NoDirExists(t, mt.rootDir, "the directories created are removed")
@@ -390,7 +435,7 @@ func TestRunMigrateUndo(t *testing.T) {
 			mt.git.EXPECT().SetLocalConfig(gomock.Any(), bareDir, git.ConfigKey("core.bare"), "false").Return(nil),
 		)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		assertFiles(t, srcDir, repoFiles)
 		assert.NoFileExists(t, filepath.Join(srcDir, ".git", "worktrees"))
@@ -413,7 +458,7 @@ func TestRunMigrateUndo(t *testing.T) {
 			mt.git.EXPECT().SetLocalConfig(ctx, bareDir, git.ConfigKey("core.bare"), "true").Return(assert.AnError),
 		)
 
-		err := mt.cmd.RunMigrate(ctx, projectDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(projectDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		assertFiles(t, projectDir, repoFiles)
 		assert.NoDirExists(t, projectDir+".wx-migrating")
@@ -448,7 +493,7 @@ func TestRunMigrateUndo(t *testing.T) {
 				}),
 		)
 
-		err := mt.cmd.RunMigrate(ctx, srcDir, command.SessionModeNone)
+		err := mt.cmd.RunMigrate(ctx, opt.Some(srcDir), command.SessionModeNone)
 		require.ErrorIs(t, err, assert.AnError)
 		require.ErrorContains(t, err, "failed to undo the migration")
 		assertFiles(t, worktreeDir, map[string]string{"README.md": "readme"})
