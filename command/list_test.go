@@ -24,10 +24,10 @@ func newListTest(t *testing.T, out *bytes.Buffer) (*command.ListCommand, *mockco
 
 	rootDir := t.TempDir()
 	for _, dir := range []string{
-		"github.com/user/project/project.git",
+		"github.com/user/project/.bare",
 		"github.com/user/project/main",
-		"github.com/other/tool/tool.git",
-		"example.com/user/project/project.git",
+		"github.com/other/tool/.bare",
+		"example.com/user/project/.bare",
 		"github.com/user/not-a-repository/main",
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(rootDir, dir), 0o755))

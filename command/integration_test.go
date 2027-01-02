@@ -78,7 +78,7 @@ func newIntegrationEnv(t *testing.T) *integrationEnv {
 		rootDir:    rootDir,
 		remoteDir:  remoteDir,
 		projectDir: projectDir,
-		bareDir:    filepath.Join(projectDir, "project.git"),
+		bareDir:    filepath.Join(projectDir, ".bare"),
 		log:        &log,
 		logger:     slog.New(slog.NewTextHandler(&log, nil)),
 		git:        g,

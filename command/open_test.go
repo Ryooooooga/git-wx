@@ -48,10 +48,10 @@ func newOpenTest(t *testing.T) *openTest {
 
 	rootDir := t.TempDir()
 	for _, dir := range []string{
-		"github.com/user/project/project.git",
-		"github.com/user/tool/tool.git",
-		"github.com/other/tool/tool.git",
-		"example.com/user/project-2/project-2.git",
+		"github.com/user/project/.bare",
+		"github.com/user/tool/.bare",
+		"github.com/other/tool/.bare",
+		"example.com/user/project-2/.bare",
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(rootDir, dir), 0o755))
 	}
@@ -65,7 +65,7 @@ func newOpenTest(t *testing.T) *openTest {
 		log:        &log,
 		rootDir:    rootDir,
 		projectDir: projectDir,
-		bareDir:    filepath.Join(projectDir, "project.git"),
+		bareDir:    filepath.Join(projectDir, ".bare"),
 	}
 }
 

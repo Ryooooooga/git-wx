@@ -141,7 +141,7 @@ func TestRunMigrate(t *testing.T) {
 		srcDir := filepath.Join(mt.tmpDir, "ghq", "github.com", "user", "project")
 		makeRepo(t, srcDir)
 		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 		worktreeDir := filepath.Join(projectDir, "feature", "foo")
 		worktreeGitDir := filepath.Join(bareDir, "worktrees", "foo")
 		session := tmux.SessionName("github_com/user/project")
@@ -183,7 +183,7 @@ func TestRunMigrate(t *testing.T) {
 		srcDir := filepath.Join(mt.tmpDir, "project")
 		writeFiles(t, srcDir, map[string]string{".git/HEAD": "ref: refs/heads/main\n", "new.txt": "new"})
 		projectDir := filepath.Join(mt.rootDir, "example.com", "user", "project")
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 		worktreeDir := filepath.Join(projectDir, "main")
 
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
@@ -209,7 +209,7 @@ func TestRunMigrate(t *testing.T) {
 		mt := newMigrateTest(t)
 		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
 		makeRepo(t, projectDir)
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 		worktreeDir := filepath.Join(projectDir, "main")
 		worktreeGitDir := filepath.Join(bareDir, "worktrees", "main")
 		tmpDir := projectDir + ".wx-migrating"
@@ -237,7 +237,7 @@ func TestRunMigrate(t *testing.T) {
 		for _, entry := range entries {
 			names = append(names, entry.Name())
 		}
-		assert.ElementsMatch(t, []string{"project.git", "main"}, names)
+		assert.ElementsMatch(t, []string{".bare", "main"}, names)
 		assertFiles(t, worktreeDir, worktreeFiles)
 		assertFiles(t, worktreeGitDir, map[string]string{"index": "index"})
 		assert.NoDirExists(t, tmpDir)
@@ -351,7 +351,7 @@ func TestRunMigrateUndo(t *testing.T) {
 		mt := newMigrateTest(t)
 		srcDir := filepath.Join(mt.tmpDir, "project")
 		makeRepo(t, srcDir)
-		bareDir := filepath.Join(mt.rootDir, "github.com", "user", "project", "project.git")
+		bareDir := filepath.Join(mt.rootDir, "github.com", "user", "project", ".bare")
 
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
 		mt.expectInspect(ctx, filepath.Join(srcDir, ".git"), "https://github.com/user/project", "main", true)
@@ -376,7 +376,7 @@ func TestRunMigrateUndo(t *testing.T) {
 		makeRepo(t, srcDir)
 		require.NoError(t, os.MkdirAll(mt.rootDir, 0o755))
 		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 		worktreeDir := filepath.Join(projectDir, "feature", "foo")
 
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
@@ -405,7 +405,7 @@ func TestRunMigrateUndo(t *testing.T) {
 		mt := newMigrateTest(t)
 		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
 		makeRepo(t, projectDir)
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
 		mt.expectInspect(ctx, filepath.Join(projectDir, ".git"), "https://github.com/user/project", "main", true)
@@ -427,7 +427,7 @@ func TestRunMigrateUndo(t *testing.T) {
 		srcDir := filepath.Join(mt.tmpDir, "project")
 		makeRepo(t, srcDir)
 		projectDir := filepath.Join(mt.rootDir, "github.com", "user", "project")
-		bareDir := filepath.Join(projectDir, "project.git")
+		bareDir := filepath.Join(projectDir, ".bare")
 		worktreeDir := filepath.Join(projectDir, "main")
 
 		mt.config.EXPECT().RootDir(ctx).Return(mt.rootDir, nil)
